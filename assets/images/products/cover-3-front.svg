@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="100 45 300 560" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bg-grad-3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#eff6ff"/>
+      <stop offset="100%" stop-color="#dbeafe"/>
+    </linearGradient>
+    <linearGradient id="glass-body-3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e1b4b"/>
+      <stop offset="40%" stop-color="#312e81"/>
+      <stop offset="80%" stop-color="#4338ca"/>
+      <stop offset="100%" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <linearGradient id="glass-reflection" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.35"/>
+      <stop offset="35%" stop-color="#ffffff" stop-opacity="0.1"/>
+      <stop offset="60%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="shadow-3" x="-10%" y="-10%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#1e1b4b" flood-opacity="0.25"/>
+    </filter>
+  </defs>
+  <rect width="500" height="650" fill="url(#bg-grad-3)"/>
+  
+  <g filter="url(#shadow-3)">
+    <!-- Soft TPU Border (Black) -->
+    <rect x="127" y="72" width="246" height="506" rx="44" fill="#09090b" stroke="#3730a3" stroke-width="1.5"/>
+    
+    <!-- 9H Glass Panel Insert -->
+    <rect x="131" y="76" width="238" height="498" rx="40" fill="url(#glass-body-3)"/>
+    
+    <!-- Mirror Specular Light Reflection -->
+    <path d="M 140 76 Q 250 200 360 160 L 360 76 Z" fill="url(#glass-reflection)"/>
+    <path d="M 140 280 L 360 180 L 360 220 L 140 320 Z" fill="#ffffff" opacity="0.08"/>
+
+    <!-- Camera Cutout with Chamfered Glass Border -->
+    <rect x="150" y="95" width="85" height="100" rx="20" fill="#09090b" stroke="#818cf8" stroke-width="2"/>
+    <circle cx="172" cy="122" r="14" fill="#1e1b4b" stroke="#6366f1" stroke-width="2"/>
+    <circle cx="172" cy="122" r="7" fill="#818cf8" opacity="0.9"/>
+    <circle cx="170" cy="120" r="2.5" fill="#ffffff"/>
+
+    <circle cx="172" cy="165" r="14" fill="#1e1b4b" stroke="#6366f1" stroke-width="2"/>
+    <circle cx="172" cy="165" r="7" fill="#818cf8" opacity="0.9"/>
+    <circle cx="170" cy="163" r="2.5" fill="#ffffff"/>
+
+    <circle cx="210" cy="135" r="9" fill="#1e1b4b" stroke="#6366f1" stroke-width="1.5"/>
+    <circle cx="210" cy="165" r="5" fill="#f8fafc" opacity="0.85"/>
+
+    <!-- Glass 9H Badge -->
+    <circle cx="250" cy="400" r="30" fill="#09090b" stroke="#818cf8" stroke-width="1.5"/>
+    <text x="250" y="407" font-family="-apple-system, sans-serif" font-size="20" font-weight="800" fill="#a5b4fc" text-anchor="middle">C</text>
+    <text x="250" y="445" font-family="-apple-system, sans-serif" font-size="11" font-weight="600" fill="#c7d2fe" text-anchor="middle" letter-spacing="2">9H GLASS</text>
+  </g>
+</svg>
+

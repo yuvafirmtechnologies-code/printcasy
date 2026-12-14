@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 650" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bg-grad-2-d" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#ecfdf5"/>
+    </linearGradient>
+    <radialGradient id="tpu-radial" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="70%" stop-color="#047857"/>
+      <stop offset="100%" stop-color="#064e3b"/>
+    </radialGradient>
+  </defs>
+  <rect width="500" height="650" fill="url(#bg-grad-2-d)"/>
+  
+  <g transform="translate(0, -20)">
+    <circle cx="250" cy="310" r="180" fill="url(#tpu-radial)" stroke="#6ee7b7" stroke-width="8"/>
+    
+    <!-- Micro Hex Grip Pattern -->
+    <g stroke="#34d399" stroke-width="1.5" fill="none" opacity="0.3">
+      <polygon points="230,220 245,212 260,220 260,236 245,244 230,236"/>
+      <polygon points="265,220 280,212 295,220 295,236 280,244 265,236"/>
+      <polygon points="212,242 227,234 242,242 242,258 227,266 212,258"/>
+      <polygon points="248,242 263,234 278,242 278,258 263,266 248,258"/>
+      <polygon points="283,242 298,234 313,242 313,258 298,266 283,258"/>
+      <polygon points="230,264 245,256 260,264 260,280 245,288 230,280"/>
+      <polygon points="265,264 280,256 295,264 295,280 280,288 265,280"/>
+    </g>
+
+    <rect x="130" y="520" width="240" height="48" rx="8" fill="#064e3b" opacity="0.95"/>
+    <text x="250" y="542" font-family="-apple-system, sans-serif" font-size="12" font-weight="700" fill="#6ee7b7" text-anchor="middle">FLEXIBLE SHOCKPROOF TPU</text>
+    <text x="250" y="558" font-family="-apple-system, sans-serif" font-size="10" font-weight="500" fill="#a7f3d0" text-anchor="middle">Non-Yellowing Soft Silicone Bumper</text>
+  </g>
+</svg>
+

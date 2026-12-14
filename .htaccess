@@ -1,0 +1,58 @@
+# =========================================================================
+# CoverCraft - Root Security & Access Control Configuration
+# Apache HTTP Server (.htaccess)
+# Compatible with Apache 2.4+ (Require) and Apache 2.2 (Order/Deny)
+# =========================================================================
+
+# 1. Disable directory browsing and CGI execution
+Options -Indexes -ExecCGI
+
+# 2. Block access to hidden files and directories (dotfiles like .env, .git, etc.)
+<IfModule mod_authz_core.c>
+    <FilesMatch "^\.">
+        Require all denied
+    </FilesMatch>
+</IfModule>
+<IfModule !mod_authz_core.c>
+    <FilesMatch "^\.">
+        Order allow,deny
+        Deny from all
+    </FilesMatch>
+</IfModule>
+
+# 3. Block access to environment, configuration, documentation, and database dump files
+<IfModule mod_authz_core.c>
+    <FilesMatch "\.(env|env\..*|example|sql|log|md|bak|conf|ini|sh|bat|cmd|ps1)$">
+        Require all denied
+    </FilesMatch>
+</IfModule>
+<IfModule !mod_authz_core.c>
+    <FilesMatch "\.(env|env\..*|example|sql|log|md|bak|conf|ini|sh|bat|cmd|ps1)$">
+        Order allow,deny
+        Deny from all
+    </FilesMatch>
+</IfModule>
+
+# 4. Block direct web access to internal configuration files
+<IfModule mod_authz_core.c>
+    <FilesMatch "^(config\.php|database\.php|router\.php)$">
+        Require all denied
+    </FilesMatch>
+</IfModule>
+<IfModule !mod_authz_core.c>
+    <FilesMatch "^(config\.php|database\.php|router\.php)$">
+        Order allow,deny
+        Deny from all
+    </FilesMatch>
+</IfModule>
+
+# 5. Security HTTP Response Headers
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set X-XSS-Protection "1; mode=block"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# 6. Default Character Encoding
+AddDefaultCharset UTF-8

@@ -1,0 +1,41 @@
+# =========================================================================
+# CoverCraft - Git Ignore Rules
+# =========================================================================
+
+# Environment configuration with credentials
+.env
+.env.*
+!.env.example
+
+# Storage and customer uploads (preserve folder structure with .gitkeep)
+/storage/uploads/*
+!/storage/uploads/.gitkeep
+/storage/print-ready/*
+!/storage/print-ready/.gitkeep
+/storage/error.log
+/storage/*.log
+
+# Automated catalogue backups
+/data/backups/*
+!/data/backups/.gitkeep
+
+# Transient scratch & test artifacts
+/scratch/*
+!/scratch/.gitkeep
+
+# Operating System files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE & Editor folders
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# Temporary & cache files
+*.tmp
+*.temp
+*.bak
+*.swp

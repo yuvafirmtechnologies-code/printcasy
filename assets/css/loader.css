@@ -1,0 +1,684 @@
+/**
+ * PRINTCASY - Premium Animated Phone-Case Customization Loader
+ *
+ * Royal blue & electric cyan aesthetic.
+ * Lightweight CSS keyframe animations, mobile-optimized, reduced-motion compliant.
+ */
+
+/* ==========================================================================
+   1. OVERLAY & BACKDROP SCRIM
+   ========================================================================== */
+.printcasy-loader-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 999999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+              visibility 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+}
+
+.printcasy-loader-overlay.is-active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  display: flex !important;
+}
+
+.loader-scrim {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(16, 45, 36, 0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.loader-content-wrap {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  max-width: 440px;
+  width: 100%;
+}
+
+/* ==========================================================================
+   2. CUSTOMIZATION STAGE & CENTRAL PHONE CASE
+   ========================================================================== */
+.loader-stage {
+  position: relative;
+  width: 320px;
+  height: 300px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 900px;
+}
+
+.loader-phone-wrap {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: phoneBreathing 3.6s ease-in-out infinite;
+}
+
+.phone-glow-ambient {
+  position: absolute;
+  inset: -15px;
+  border-radius: 36px;
+  background: radial-gradient(circle, rgba(23, 63, 50, 0.45) 0%, rgba(167, 185, 162, 0.25) 45%, transparent 75%);
+  filter: blur(24px);
+  z-index: -1;
+  animation: ambientPulse 2.8s ease-in-out infinite alternate;
+}
+
+.phone-case-svg {
+  display: block;
+  filter: drop-shadow(0 16px 32px rgba(0, 0, 0, 0.6))
+          drop-shadow(0 0 24px rgba(37, 99, 235, 0.3));
+  border-radius: 28px;
+}
+
+/* UV Laser Scan Wave Sweep */
+.uv-scan-wave {
+  animation: uvSweep 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Alignment Pulse Ring */
+.case-pulse-ring {
+  animation: ringScale 2.4s ease-in-out infinite alternate;
+}
+
+/* ==========================================================================
+   3. FLOATING CREATIVE CUSTOMIZATION ELEMENTS
+   ========================================================================== */
+.floating-elements-wrap {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.custom-element {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.45));
+}
+
+.element-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  transition: transform 0.2s ease;
+}
+
+/* Element 1: Custom Photo Badge (Top Right) */
+.element-photo {
+  top: 18px;
+  right: 28px;
+  animation: dockPhoto 3.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.photo-badge {
+  background: #ffffff;
+  padding: 4px 4px 6px 4px;
+  border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.photo-thumbnail {
+  border-radius: 3px;
+  overflow: hidden;
+  line-height: 0;
+}
+
+.photo-caption-line {
+  width: 18px;
+  height: 2px;
+  background: #cbd5e1;
+  border-radius: 1px;
+}
+
+/* Element 2: Precision Star / Holographic Sparkle (Top Left) */
+.element-sparkle-left {
+  top: 25px;
+  left: 32px;
+  animation: dockSparkle 3.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite 0.5s;
+}
+
+.sparkle-badge {
+  filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.8));
+}
+
+/* Element 3: Vibrant Color Swatch Drops (Mid Left) */
+.element-color-swatch {
+  top: 135px;
+  left: 18px;
+  animation: dockSwatch 3.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite 1.05s;
+}
+
+.swatch-badge {
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(8px);
+  padding: 4px 6px;
+  border-radius: 20px;
+  display: flex;
+  gap: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.swatch-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: block;
+  box-shadow: 0 0 6px currentColor;
+}
+
+.dot-coral { background-color: #f43f5e; color: #f43f5e; }
+.dot-cyan  { background-color: #38bdf8; color: #38bdf8; }
+.dot-amber { background-color: #fbbf24; color: #fbbf24; }
+
+/* Element 4: Lens Cutout Guard Ring (Mid Right) */
+.element-lens-ring {
+  top: 105px;
+  right: 22px;
+  animation: dockLensRing 3.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite 1.6s;
+}
+
+.lens-ring-badge {
+  filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.6));
+}
+
+/* Element 5: Premium Badge Sticker (Bottom Left) */
+.element-sticker-pill {
+  bottom: 35px;
+  left: 20px;
+  animation: dockSticker 3.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite 2.15s;
+}
+
+.sticker-pill-badge {
+  background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%);
+  border: 1px solid #93c5fd;
+  color: #1e40af;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 3px 8px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.sticker-icon {
+  font-size: 0.7rem;
+}
+
+/* Element 6: Dynamic Wave Ribbon (Bottom Right) */
+.element-wave-ribbon {
+  bottom: 40px;
+  right: 25px;
+  animation: dockWave 3.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite 2.65s;
+}
+
+.wave-badge {
+  filter: drop-shadow(0 0 8px rgba(96, 165, 250, 0.7));
+}
+
+/* ==========================================================================
+   4. INWARD GLIDING CUSTOMIZATION KEYFRAMES
+   ========================================================================== */
+
+/* 1. Photo Docking */
+@keyframes dockPhoto {
+  0% {
+    opacity: 0;
+    transform: translate(16px, -14px) rotate(16deg) scale(0.85);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(10deg) scale(1);
+  }
+  45% {
+    transform: translate(-30px, 35px) rotate(4deg) scale(0.92);
+  }
+  68% {
+    opacity: 1;
+    transform: translate(-55px, 68px) rotate(-1deg) scale(0.82);
+    filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.9));
+  }
+  80% {
+    opacity: 0.15;
+    transform: translate(-60px, 74px) rotate(0deg) scale(0.78);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-60px, 74px) rotate(0deg) scale(0.75);
+  }
+}
+
+/* 2. Sparkle Docking */
+@keyframes dockSparkle {
+  0% {
+    opacity: 0;
+    transform: translate(-14px, -12px) scale(0.5);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1.15);
+  }
+  50% {
+    transform: translate(32px, 32px) scale(0.95);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(50px, 52px) scale(0.75);
+    filter: drop-shadow(0 0 14px rgba(245, 158, 11, 0.9));
+  }
+  82% {
+    opacity: 0.1;
+    transform: translate(54px, 56px) scale(0.5);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(54px, 56px) scale(0.4);
+  }
+}
+
+/* 3. Color Swatch Docking */
+@keyframes dockSwatch {
+  0% {
+    opacity: 0;
+    transform: translate(-16px, 0) scale(0.8);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  48% {
+    transform: translate(36px, -4px) scale(0.92);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(60px, -8px) scale(0.8);
+    filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.9));
+  }
+  82% {
+    opacity: 0.1;
+    transform: translate(66px, -10px) scale(0.7);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(66px, -10px) scale(0.7);
+  }
+}
+
+/* 4. Lens Cutout Ring Docking */
+@keyframes dockLensRing {
+  0% {
+    opacity: 0;
+    transform: translate(16px, 0) rotate(-25deg) scale(0.8);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+  50% {
+    transform: translate(-42px, -30px) rotate(45deg) scale(0.86);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(-68px, -48px) rotate(90deg) scale(0.74);
+    filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.9));
+  }
+  82% {
+    opacity: 0.1;
+    transform: translate(-72px, -52px) rotate(100deg) scale(0.68);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-72px, -52px) rotate(100deg) scale(0.65);
+  }
+}
+
+/* 5. Sticker Badge Docking */
+@keyframes dockSticker {
+  0% {
+    opacity: 0;
+    transform: translate(-15px, 15px) rotate(-14deg) scale(0.85);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(-6deg) scale(1);
+  }
+  50% {
+    transform: translate(36px, -32px) rotate(-2deg) scale(0.9);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(54px, -50px) rotate(0deg) scale(0.82);
+    filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.9));
+  }
+  82% {
+    opacity: 0.1;
+    transform: translate(58px, -54px) rotate(0deg) scale(0.76);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(58px, -54px) rotate(0deg) scale(0.75);
+  }
+}
+
+/* 6. Wave Ribbon Docking */
+@keyframes dockWave {
+  0% {
+    opacity: 0;
+    transform: translate(15px, 15px) scale(0.85);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(-34px, -24px) scale(0.9);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(-52px, -38px) scale(0.8);
+    filter: drop-shadow(0 0 14px rgba(192, 132, 252, 0.9));
+  }
+  82% {
+    opacity: 0.1;
+    transform: translate(-56px, -42px) scale(0.72);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-56px, -42px) scale(0.7);
+  }
+}
+
+/* Ambient Phone Breathing & Pulse */
+@keyframes phoneBreathing {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes ambientPulse {
+  0% {
+    opacity: 0.6;
+    transform: scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes uvSweep {
+  0% {
+    transform: translate(-90px, -130px) rotate(-30deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.75;
+  }
+  85% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate(140px, 190px) rotate(-30deg);
+    opacity: 0;
+  }
+}
+
+@keyframes ringScale {
+  0% {
+    transform-origin: 80px 148px;
+    transform: scale(0.94);
+    opacity: 0.2;
+  }
+  100% {
+    transform-origin: 80px 148px;
+    transform: scale(1.08);
+    opacity: 0.65;
+  }
+}
+
+/* ==========================================================================
+   5. BRANDING & STATUS INFORMATION
+   ========================================================================== */
+.loader-branding {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1.25rem;
+  text-align: center;
+}
+
+.loader-logo-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.loader-brand-mark {
+  width: 28px;
+  height: 28px;
+  background: linear-gradient(135deg, #102D24 0%, #173F32 100%);
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px rgba(23, 63, 50, 0.45);
+}
+
+.loader-mark-letter {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.loader-brand-name {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.loader-brand-accent {
+  color: #A7B9A2;
+}
+
+.loader-tagline {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: rgba(226, 232, 240, 0.75);
+  letter-spacing: 0.28em;
+  margin-top: 0.45rem;
+  text-transform: uppercase;
+}
+
+/* Luminous Progress Indicator Track */
+.loader-progress-track {
+  width: 170px;
+  height: 2.5px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  margin: 1rem auto 0.75rem auto;
+  overflow: hidden;
+  position: relative;
+}
+
+.loader-progress-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 40%;
+  background: linear-gradient(90deg, #102D24, #173F32, #A7B9A2);
+  border-radius: 999px;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.9);
+  animation: progressGlide 1.8s ease-in-out infinite;
+}
+
+@keyframes progressGlide {
+  0% {
+    left: -40%;
+  }
+  50% {
+    left: 100%;
+  }
+  100% {
+    left: 100%;
+  }
+}
+
+.loader-message-wrap {
+  margin-top: 0.2rem;
+  min-height: 1.35rem;
+}
+
+.loader-message {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #e2e8f0;
+  letter-spacing: -0.01em;
+  margin: 0;
+  transition: opacity 0.2s ease;
+}
+
+/* ==========================================================================
+   6. RESPONSIVE OPTIMIZATIONS (MOBILE)
+   ========================================================================== */
+@media (max-width: 480px) {
+  .loader-stage {
+    width: 270px;
+    height: 250px;
+  }
+
+  .phone-case-svg {
+    width: 115px;
+    height: 215px;
+  }
+
+  .element-photo {
+    top: 10px;
+    right: 18px;
+    transform: scale(0.85);
+  }
+
+  .element-sparkle-left {
+    top: 15px;
+    left: 20px;
+    transform: scale(0.85);
+  }
+
+  .element-color-swatch {
+    top: 110px;
+    left: 10px;
+    transform: scale(0.85);
+  }
+
+  .element-lens-ring {
+    top: 85px;
+    right: 14px;
+    transform: scale(0.85);
+  }
+
+  .element-sticker-pill {
+    bottom: 25px;
+    left: 14px;
+    transform: scale(0.85);
+  }
+
+  .element-wave-ribbon {
+    bottom: 30px;
+    right: 16px;
+    transform: scale(0.85);
+  }
+
+  .loader-brand-name {
+    font-size: 1.2rem;
+  }
+
+  .loader-tagline {
+    font-size: 0.625rem;
+    letter-spacing: 0.22em;
+  }
+
+  .loader-progress-track {
+    width: 140px;
+  }
+
+  .loader-message {
+    font-size: 0.8125rem;
+  }
+}
+
+/* ==========================================================================
+   7. ACCESSIBILITY: REDUCED MOTION SETTINGS
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .loader-phone-wrap,
+  .phone-glow-ambient,
+  .uv-scan-wave,
+  .case-pulse-ring,
+  .element-photo,
+  .element-sparkle-left,
+  .element-color-swatch,
+  .element-lens-ring,
+  .element-sticker-pill,
+  .element-wave-ribbon,
+  .loader-progress-indicator {
+    animation: none !important;
+  }
+
+  .phone-case-svg {
+    transform: none !important;
+  }
+
+  /* Keep creative elements static in place with calm subtle opacity pulse */
+  .custom-element {
+    opacity: 0.85 !important;
+    transform: none !important;
+  }
+
+  .loader-progress-indicator {
+    width: 100% !important;
+    left: 0 !important;
+    opacity: 0.8;
+  }
+}

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 650" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bg-grad-4-a" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#ffedd5"/>
+    </linearGradient>
+    <linearGradient id="armor-outer-4-a" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7c2d12"/>
+      <stop offset="50%" stop-color="#9a3412"/>
+      <stop offset="100%" stop-color="#c2410c"/>
+    </linearGradient>
+  </defs>
+  <rect width="500" height="650" fill="url(#bg-grad-4-a)"/>
+  
+  <g transform="translate(40, 20) rotate(-4 250 325)">
+    <!-- Dual-Layer Stepped Structure -->
+    <rect x="118" y="70" width="248" height="505" rx="46" fill="#18181b"/>
+    <rect x="130" y="75" width="224" height="490" rx="38" fill="url(#armor-outer-4-a)" stroke="#ea580c" stroke-width="2"/>
+    
+    <!-- Camera Armor -->
+    <rect x="155" y="95" width="80" height="95" rx="16" fill="#18181b" stroke="#f97316" stroke-width="1.5"/>
+    <circle cx="178" cy="120" r="13" fill="#27272a"/>
+    <circle cx="178" cy="160" r="13" fill="#27272a"/>
+
+    <!-- Reinforced Corner Callout -->
+    <rect x="110" y="65" width="30" height="30" rx="6" fill="#ea580c" opacity="0.3" stroke="#c2410c" stroke-width="2"/>
+    <line x1="50" y1="50" x2="110" y2="75" stroke="#c2410c" stroke-width="2"/>
+    <text x="40" y="45" font-family="-apple-system, sans-serif" font-size="12" font-weight="700" fill="#7c2d12" text-anchor="end">DUAL-LAYER 3M DROP</text>
+    <text x="40" y="62" font-family="-apple-system, sans-serif" font-size="10" font-weight="500" fill="#9a3412" text-anchor="end">Military Shock Standard</text>
+  </g>
+</svg>
+

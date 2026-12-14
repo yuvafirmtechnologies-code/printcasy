@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="100 45 300 560" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bg-grad-4" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff7ed"/>
+      <stop offset="100%" stop-color="#ffedd5"/>
+    </linearGradient>
+    <linearGradient id="armor-outer-4" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#431407"/>
+      <stop offset="50%" stop-color="#7c2d12"/>
+      <stop offset="100%" stop-color="#9a3412"/>
+    </linearGradient>
+    <linearGradient id="armor-inner-4" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#18181b"/>
+      <stop offset="100%" stop-color="#27272a"/>
+    </linearGradient>
+    <filter id="shadow-4" x="-10%" y="-10%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#431407" flood-opacity="0.25"/>
+    </filter>
+  </defs>
+  <rect width="500" height="650" fill="url(#bg-grad-4)"/>
+  
+  <g filter="url(#shadow-4)">
+    <!-- Shock-absorbing Black Silicone Base Layer with Heavy Bumper Corners -->
+    <rect x="122" y="66" width="256" height="518" rx="46" fill="url(#armor-inner-4)"/>
+    
+    <!-- Outer Polycarbonate Armor Plate with Cutout Architecture -->
+    <path d="M 140 100 L 230 100 L 240 190 L 360 190 L 360 480 L 330 520 L 170 520 L 140 480 Z" fill="url(#armor-outer-4)" stroke="#ea580c" stroke-width="2"/>
+    
+    <!-- Heavy Duty Rivets / Screws in Corners -->
+    <circle cx="150" cy="90" r="4" fill="#71717a" stroke="#27272a" stroke-width="1.5"/>
+    <circle cx="350" cy="90" r="4" fill="#71717a" stroke="#27272a" stroke-width="1.5"/>
+    <circle cx="150" cy="560" r="4" fill="#71717a" stroke="#27272a" stroke-width="1.5"/>
+    <circle cx="350" cy="560" r="4" fill="#71717a" stroke="#27272a" stroke-width="1.5"/>
+
+    <!-- Camera Heavy Armor Shield -->
+    <rect x="150" y="95" width="85" height="95" rx="16" fill="#18181b" stroke="#ea580c" stroke-width="2"/>
+    <circle cx="172" cy="120" r="14" fill="#27272a" stroke="#f97316" stroke-width="2"/>
+    <circle cx="172" cy="120" r="7" fill="#ea580c" opacity="0.9"/>
+    <circle cx="170" cy="118" r="2.5" fill="#ffffff"/>
+
+    <circle cx="172" cy="160" r="14" fill="#27272a" stroke="#f97316" stroke-width="2"/>
+    <circle cx="172" cy="160" r="7" fill="#ea580c" opacity="0.9"/>
+    <circle cx="170" cy="158" r="2.5" fill="#ffffff"/>
+
+    <circle cx="210" cy="130" r="8" fill="#27272a" stroke="#f97316" stroke-width="1.5"/>
+    <circle cx="210" cy="160" r="5" fill="#f8fafc" opacity="0.85"/>
+
+    <!-- Geometric Tactical Ridges -->
+    <rect x="175" y="270" width="150" height="8" rx="4" fill="#18181b"/>
+    <rect x="175" y="295" width="150" height="8" rx="4" fill="#18181b"/>
+    <rect x="175" y="320" width="150" height="8" rx="4" fill="#18181b"/>
+
+    <!-- Brand Emblem -->
+    <polygon points="250,380 278,398 278,432 250,450 222,432 222,398" fill="#18181b" stroke="#f97316" stroke-width="2"/>
+    <text x="250" y="422" font-family="-apple-system, sans-serif" font-size="20" font-weight="900" fill="#fb923c" text-anchor="middle">C</text>
+    <text x="250" y="475" font-family="-apple-system, sans-serif" font-size="11" font-weight="700" fill="#fed7aa" text-anchor="middle" letter-spacing="2">RUGGED ARMOR</text>
+  </g>
+</svg>
+

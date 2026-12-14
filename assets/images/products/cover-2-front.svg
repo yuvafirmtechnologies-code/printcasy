@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="100 45 300 560" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bg-grad-2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f0fdf4"/>
+      <stop offset="100%" stop-color="#dcfce7"/>
+    </linearGradient>
+    <linearGradient id="case-body-2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#064e3b"/>
+      <stop offset="50%" stop-color="#047857"/>
+      <stop offset="100%" stop-color="#065f46"/>
+    </linearGradient>
+    <filter id="shadow-2" x="-10%" y="-10%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#064e3b" flood-opacity="0.2"/>
+    </filter>
+  </defs>
+  <rect width="500" height="650" fill="url(#bg-grad-2)"/>
+  
+  <!-- Phone Case Body (Flexible TPU with Air Cushion Corners) -->
+  <g filter="url(#shadow-2)">
+    <!-- Corner Bumper Bulges -->
+    <rect x="126" y="70" width="248" height="510" rx="46" fill="#022c22"/>
+    <rect x="130" y="75" width="240" height="500" rx="42" fill="url(#case-body-2)" stroke="#10b981" stroke-width="2"/>
+    
+    <!-- Transparent / Glossy Light Reflection Streak -->
+    <path d="M 160 75 L 210 75 L 340 575 L 290 575 Z" fill="#ffffff" opacity="0.08"/>
+
+    <!-- Camera Island with Raised Protective Lip -->
+    <rect x="150" y="95" width="85" height="100" rx="20" fill="#022c22" stroke="#10b981" stroke-width="2"/>
+    <circle cx="172" cy="122" r="14" fill="#064e3b" stroke="#34d399" stroke-width="2"/>
+    <circle cx="172" cy="122" r="7" fill="#10b981" opacity="0.9"/>
+    <circle cx="170" cy="120" r="2.5" fill="#ffffff" opacity="0.9"/>
+    
+    <circle cx="172" cy="165" r="14" fill="#064e3b" stroke="#34d399" stroke-width="2"/>
+    <circle cx="172" cy="165" r="7" fill="#10b981" opacity="0.9"/>
+    <circle cx="170" cy="163" r="2.5" fill="#ffffff" opacity="0.9"/>
+
+    <circle cx="210" cy="135" r="9" fill="#064e3b" stroke="#34d399" stroke-width="1.5"/>
+    <circle cx="210" cy="165" r="5" fill="#f8fafc" opacity="0.85"/>
+
+    <!-- Grip Ridges along sides -->
+    <line x1="130" y1="280" x2="135" y2="280" stroke="#34d399" stroke-width="3"/>
+    <line x1="130" y1="300" x2="135" y2="300" stroke="#34d399" stroke-width="3"/>
+    <line x1="130" y1="320" x2="135" y2="320" stroke="#34d399" stroke-width="3"/>
+    <line x1="365" y1="280" x2="370" y2="280" stroke="#34d399" stroke-width="3"/>
+    <line x1="365" y1="300" x2="370" y2="300" stroke="#34d399" stroke-width="3"/>
+    <line x1="365" y1="320" x2="370" y2="320" stroke="#34d399" stroke-width="3"/>
+
+    <!-- Brand Badge -->
+    <circle cx="250" cy="400" r="30" fill="#022c22" stroke="#10b981" stroke-width="1.5"/>
+    <text x="250" y="407" font-family="-apple-system, sans-serif" font-size="20" font-weight="800" fill="#34d399" text-anchor="middle">C</text>
+    <text x="250" y="445" font-family="-apple-system, sans-serif" font-size="11" font-weight="600" fill="#a7f3d0" text-anchor="middle" letter-spacing="2">TPU SILICONE</text>
+  </g>
+</svg>
+

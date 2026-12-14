@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 650" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bg-grad-3-a" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#eff6ff"/>
+    </linearGradient>
+    <linearGradient id="glass-body-3-a" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#312e81"/>
+      <stop offset="50%" stop-color="#4338ca"/>
+      <stop offset="100%" stop-color="#1e1b4b"/>
+    </linearGradient>
+  </defs>
+  <rect width="500" height="650" fill="url(#bg-grad-3-a)"/>
+  
+  <g transform="translate(40, 20) rotate(-4 250 325)">
+    <!-- Layered Visual: TPU Edge Base + Glass Overlay -->
+    <rect x="122" y="75" width="235" height="495" rx="42" fill="#09090b"/>
+    <rect x="133" y="75" width="224" height="490" rx="38" fill="url(#glass-body-3-a)" stroke="#818cf8" stroke-width="1.5"/>
+    
+    <!-- Diagonal Mirror Sheen Streak -->
+    <polygon points="140,75 220,75 350,565 270,565" fill="#ffffff" opacity="0.12"/>
+
+    <!-- Camera Bezel -->
+    <rect x="155" y="95" width="80" height="95" rx="18" fill="#09090b" stroke="#6366f1" stroke-width="1.5"/>
+    <circle cx="178" cy="120" r="13" fill="#1e1b4b"/>
+    <circle cx="178" cy="160" r="13" fill="#1e1b4b"/>
+
+    <!-- 9H Hardness Indicator -->
+    <line x1="70" y1="280" x2="133" y2="280" stroke="#4f46e5" stroke-width="2"/>
+    <circle cx="133" cy="280" r="4" fill="#4f46e5"/>
+    <text x="60" y="275" font-family="-apple-system, sans-serif" font-size="12" font-weight="700" fill="#312e81" text-anchor="end">9H TEMPERED</text>
+    <text x="60" y="292" font-family="-apple-system, sans-serif" font-size="10" font-weight="500" fill="#6366f1" text-anchor="end">Scratch-Proof Shield</text>
+  </g>
+</svg>
+

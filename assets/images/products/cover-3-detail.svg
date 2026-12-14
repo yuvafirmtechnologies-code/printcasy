@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 650" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bg-grad-3-d" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f5f3ff"/>
+    </linearGradient>
+    <radialGradient id="glass-radial" cx="30%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#6366f1"/>
+      <stop offset="50%" stop-color="#3730a3"/>
+      <stop offset="100%" stop-color="#1e1b4b"/>
+    </radialGradient>
+  </defs>
+  <rect width="500" height="650" fill="url(#bg-grad-3-d)"/>
+  
+  <g transform="translate(0, -20)">
+    <circle cx="250" cy="310" r="180" fill="url(#glass-radial)" stroke="#c7d2fe" stroke-width="8"/>
+    
+    <!-- Mirror Flare Glow Reflection -->
+    <path d="M 120 220 Q 250 310 380 220 L 380 340 Q 250 430 120 340 Z" fill="#ffffff" opacity="0.1"/>
+    <!-- Oleophobic coating bead indicator -->
+    <circle cx="210" cy="270" r="16" fill="#ffffff" opacity="0.35"/>
+    <circle cx="206" cy="265" r="4" fill="#ffffff" opacity="0.9"/>
+
+    <circle cx="280" cy="330" r="10" fill="#ffffff" opacity="0.25"/>
+
+    <rect x="130" y="520" width="240" height="48" rx="8" fill="#1e1b4b" opacity="0.95"/>
+    <text x="250" y="542" font-family="-apple-system, sans-serif" font-size="12" font-weight="700" fill="#a5b4fc" text-anchor="middle">OLEOPHOBIC 9H GLASS</text>
+    <text x="250" y="558" font-family="-apple-system, sans-serif" font-size="10" font-weight="500" fill="#e0e7ff" text-anchor="middle">Ultra-Glossy High-Definition Depth</text>
+  </g>
+</svg>
+

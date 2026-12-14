@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 50" fill="none">
+  <rect x="10" y="10" width="30" height="30" rx="4" fill="#EB0029"/>
+  <text x="21" y="32" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-weight="900" font-size="22" fill="#FFFFFF">1</text>
+  <rect x="29" y="14" width="7" height="7" rx="1" fill="#FFFFFF"/>
+  <path d="M32.5 15.5v4M30.5 17.5h4" stroke="#EB0029" stroke-width="1.5" stroke-linecap="round"/>
+  <text x="48" y="32" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-weight="800" font-size="20" letter-spacing="1" fill="#0F172A">ONEPLUS</text>
+</svg>

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="100 45 300 560" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bg-grad-1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f1f5f9"/>
+      <stop offset="100%" stop-color="#e2e8f0"/>
+    </linearGradient>
+    <linearGradient id="case-body-1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="50%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <filter id="shadow-1" x="-10%" y="-10%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#0f172a" flood-opacity="0.18"/>
+    </filter>
+  </defs>
+  <rect width="500" height="650" fill="url(#bg-grad-1)"/>
+  
+  <!-- Phone Case Body -->
+  <g filter="url(#shadow-1)">
+    <rect x="130" y="75" width="240" height="500" rx="42" fill="url(#case-body-1)" stroke="#475569" stroke-width="2"/>
+    <!-- Subtle Inner Matte Highlight -->
+    <rect x="134" y="79" width="232" height="492" rx="38" fill="none" stroke="#64748b" stroke-width="1" stroke-opacity="0.4"/>
+    
+    <!-- Camera Island (Top Left) -->
+    <rect x="150" y="95" width="85" height="100" rx="20" fill="#090d16" stroke="#334155" stroke-width="2"/>
+    <!-- Camera Lenses -->
+    <circle cx="172" cy="122" r="14" fill="#1e293b" stroke="#475569" stroke-width="3"/>
+    <circle cx="172" cy="122" r="7" fill="#0284c7" opacity="0.8"/>
+    <circle cx="170" cy="120" r="2.5" fill="#ffffff" opacity="0.9"/>
+    
+    <circle cx="172" cy="165" r="14" fill="#1e293b" stroke="#475569" stroke-width="3"/>
+    <circle cx="172" cy="165" r="7" fill="#0284c7" opacity="0.8"/>
+    <circle cx="170" cy="163" r="2.5" fill="#ffffff" opacity="0.9"/>
+
+    <circle cx="210" cy="135" r="9" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+    <circle cx="210" cy="165" r="5" fill="#f8fafc" opacity="0.85"/> <!-- Flash -->
+
+    <!-- Case Texture Graphic (Matte Minimalist Lines) -->
+    <path d="M 160 300 L 340 300" stroke="#475569" stroke-width="1.5" stroke-dasharray="4 6" opacity="0.4"/>
+    <path d="M 160 340 L 340 340" stroke="#475569" stroke-width="1.5" stroke-dasharray="4 6" opacity="0.4"/>
+    
+    <!-- Brand Badge / Watermark -->
+    <circle cx="250" cy="400" r="30" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+    <text x="250" y="407" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="20" font-weight="800" fill="#38bdf8" text-anchor="middle">C</text>
+    <text x="250" y="445" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="600" fill="#94a3b8" text-anchor="middle" letter-spacing="2">SLIM MATTE</text>
+  </g>
+</svg>
+
