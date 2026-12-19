@@ -21,6 +21,7 @@ require_once __DIR__ . '/includes/functions.php';
 
 start_secure_session();
 ensure_storage_directories();
+enforce_feature_enabled('feature_photo_upload', 'Custom photo upload is currently disabled.');
 
 // Retrieve requested brand, model & cover_type from URL or session
 $selectedBrand = trim($_GET['brand'] ?? '');
@@ -76,6 +77,9 @@ $salePrice = (float)$activeCover['price'];
 $regPrice = (float)$activeCover['regular_price'];
 $hasSale = ($regPrice > $salePrice);
 $discountPercent = $hasSale ? (int)round((1 - ($salePrice / $regPrice)) * 100) : 0;
+$coverImage = !empty($activeCover['image']) ? (string)$activeCover['image'] : 'assets/images/products/cover-1-front.svg';
+$coverDesc = trim((string)($activeCover['description'] ?? ''));
+$isOutOfStock = (($activeCover['stock_status'] ?? 'in_stock') === 'out_of_stock') || ((int)($activeCover['stock_qty'] ?? 1) <= 0);
 
 // Flash messages
 $flashError = $_SESSION['flash_error'] ?? null;
@@ -134,21 +138,49 @@ include __DIR__ . '/includes/header.php';
 
           <div class="customizer-controls-col">
 
-            <!-- Compact Selected Product Summary (Preserves prior Brand/Model/Cover selection) -->
-            <section class="custom-card-panel" style="padding: 0.9rem 1rem;" aria-label="Selected Phone and Cover">
-              <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;">
-                <div>
-                  <div style="font-size: 1rem; font-weight: 800; color: #0f172a;"><?= e($displayDeviceName) ?></div>
-                  <div style="font-size: 0.875rem; font-weight: 600; color: #173F32; margin-top: 0.15rem;">
-                    <?= e($activeCover['title']) ?> · <?= format_inr_price($salePrice) ?>
-                  </div>
+            <!-- Selected Cover & Phone Summary Card -->
+            <section class="custom-card-panel pc-selected-cover-card" aria-label="Selected Phone and Cover">
+              <div class="pc-selected-cover-media">
+                <img src="<?= e($coverImage) ?>" alt="<?= e($activeCover['title']) ?>" class="pc-selected-cover-img">
+              </div>
+
+              <div class="pc-selected-cover-info">
+                <div class="pc-selected-cover-meta">
+                  <span class="pc-selected-device-pill"><?= e($displayDeviceName) ?></span>
+                  <?php if ($isOutOfStock): ?>
+                    <span class="pc-stock-badge is-out">Out of Stock</span>
+                  <?php else: ?>
+                    <span class="pc-stock-badge is-in">In Stock</span>
+                  <?php endif; ?>
                 </div>
-                <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                  <a href="models.php?brand=<?= urlencode($selectedBrand) ?>&amp;flow=custom" class="secondary-btn btn-sm" style="font-size: 0.75rem; padding: 0.3rem 0.6rem;">Change Model</a>
-                  <a href="covers.php?brand=<?= urlencode($selectedBrand) ?>&amp;model=<?= urlencode($selectedModel) ?>&amp;flow=custom" class="secondary-btn btn-sm" style="font-size: 0.75rem; padding: 0.3rem 0.6rem;">Change Cover</a>
+
+                <h2 class="pc-selected-cover-title"><?= e($activeCover['title']) ?></h2>
+
+                <?php if ($coverDesc !== ''): ?>
+                  <p class="pc-selected-cover-desc"><?= e($coverDesc) ?></p>
+                <?php endif; ?>
+
+                <div class="pc-selected-cover-price-row">
+                  <span class="pc-selected-price-sell"><?= format_inr_price($salePrice) ?></span>
+                  <?php if ($hasSale): ?>
+                    <del class="pc-selected-price-reg"><?= format_inr_price($regPrice) ?></del>
+                    <span class="pc-selected-discount-pill"><?= $discountPercent ?>% OFF</span>
+                  <?php endif; ?>
+                </div>
+
+                <div class="pc-selected-cover-actions">
+                  <a href="covers.php?brand=<?= urlencode($selectedBrand) ?>&amp;model=<?= urlencode($selectedModel) ?>&amp;flow=custom" class="secondary-btn pc-summary-btn">Change Cover</a>
+                  <a href="models.php?brand=<?= urlencode($selectedBrand) ?>&amp;flow=custom" class="secondary-btn pc-summary-btn">Change Model</a>
                 </div>
               </div>
             </section>
+
+            <?php if ($isOutOfStock): ?>
+              <div class="flash-alert flash-error" role="alert">
+                <span class="flash-icon" aria-hidden="true">⚠️</span>
+                <div class="flash-text">This cover style is currently out of stock. Please click <strong>Change Cover</strong> to select another available style.</div>
+              </div>
+            <?php endif; ?>
 
             <!-- Primary Section: Upload Your Photo -->
             <section class="custom-card-panel" aria-labelledby="step2Title">
@@ -209,9 +241,11 @@ include __DIR__ . '/includes/header.php';
                 </div>
 
                 <div class="photo-action-buttons">
-                  <button type="button" class="btn-preview-photo" id="btnPreviewUploadedPhoto" disabled>
-                    👁 Preview Uploaded Photo
-                  </button>
+                  <?php if (is_feature_enabled('feature_photo_preview', true)): ?>
+                    <button type="button" class="btn-preview-photo" id="btnPreviewUploadedPhoto" disabled>
+                      👁 Preview Uploaded Photo
+                    </button>
+                  <?php endif; ?>
                   <button type="button" class="btn-replace-photo" id="btnReplacePhoto">
                     🔄 Replace
                   </button>
@@ -220,6 +254,11 @@ include __DIR__ . '/includes/header.php';
                   </button>
                 </div>
               </div>
+
+              <p class="upload-policy-notice">
+                Please upload only photos or artwork that you own or have permission to use. By uploading, you confirm that your submitted content does not violate third-party rights.
+                <a href="custom-photo-artwork-policy.php" target="_blank" rel="noopener">Custom Photo &amp; Artwork Policy</a>
+              </p>
             </section>
 
             <!-- Pricing & Quantity -->
@@ -260,9 +299,12 @@ include __DIR__ . '/includes/header.php';
                   type="submit" 
                   class="primary-btn submit-custom-btn" 
                   id="submitCustomCoverBtn"
+                  <?= $isOutOfStock ? 'disabled aria-disabled="true"' : '' ?>
                 >
-                  <span class="btn-text">Add to Cart</span>
-                  <span class="btn-price-sub" id="btnTotalSub">— <?= format_inr_price($salePrice) ?></span>
+                  <span class="btn-text"><?= $isOutOfStock ? 'Out of Stock — Unavailable' : 'Add to Cart' ?></span>
+                  <?php if (!$isOutOfStock): ?>
+                    <span class="btn-price-sub" id="btnTotalSub">— <?= format_inr_price($salePrice) ?></span>
+                  <?php endif; ?>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <line x1="5" y1="12" x2="19" y2="12"></line>
                     <polyline points="12 5 19 12 12 19"></polyline>

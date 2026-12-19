@@ -15,6 +15,7 @@ require_once __DIR__ . '/includes/functions.php';
 
 start_secure_session();
 ensure_storage_directories();
+enforce_feature_enabled('feature_cover_selection', 'Cover selection is currently disabled.');
 
 // Flow mode: default to 'custom' (printed preserved for future use)
 $flow = trim($_GET['flow'] ?? 'custom');
@@ -115,15 +116,17 @@ include __DIR__ . '/includes/header.php';
   padding: 3px 8px;
   border-radius: 4px;
   letter-spacing: 0.03em;
+  background: #334155;
+  color: #ffffff;
 }
-.badge-code-c1 { background: #173F32; color: #ffffff; }
+.badge-code-c1 { background: #0066CC; color: #ffffff; }
 .badge-code-c2 { background: #0284c7; color: #ffffff; }
 .badge-code-c3 { background: #7c3aed; color: #ffffff; }
 .badge-code-c4 { background: #b45309; color: #ffffff; }
 
 .no-compat-banner {
   background: #ffffff;
-  border: 1px solid var(--border-color, #D9CDB5);
+  border: 1px solid var(--border-color, #E5E7EB);
   border-radius: 12px;
   padding: 3rem 2rem;
   text-align: center;
@@ -138,12 +141,12 @@ include __DIR__ . '/includes/header.php';
 .no-compat-title {
   font-size: 1.35rem;
   font-weight: 800;
-  color: var(--primary-color, #173F32);
+  color: var(--primary-color, #0066CC);
   margin-bottom: 0.75rem;
 }
 .no-compat-desc {
   font-size: 0.9375rem;
-  color: var(--text-muted, #556B60);
+  color: var(--text-muted, #6B7280);
   line-height: 1.6;
   margin-bottom: 1.75rem;
 }
@@ -213,15 +216,22 @@ include __DIR__ . '/includes/header.php';
             </button>
             <?php foreach ($compatibleCoverTypes as $p): ?>
               <button type="button" class="filter-pill" data-filter="<?= strtolower($p['cover_type_code']) ?>" role="tab" aria-selected="false">
-                <?= e($p['cover_type_code']) ?> – <?= e($p['product_name']) ?>
+                <?= e($p['product_name']) ?>
               </button>
             <?php endforeach; ?>
           </div>
         </section>
 
+        <?php
+          $coverLayout = site_setting('cover_listing_layout', 'horizontal');
+          if (!in_array($coverLayout, ['horizontal', 'grid', 'list'], true)) {
+              $coverLayout = 'horizontal';
+          }
+        ?>
+
         <!-- Products Grid: Compatible Types Only -->
         <section class="covers-catalog-section" id="coversCatalog" aria-label="Available Covers">
-          <div class="product-cards-grid covers-device-grid" id="productGrid">
+          <div class="product-cards-grid covers-device-grid layout-<?= e($coverLayout) ?>" id="productGrid">
             <?php foreach ($compatibleCoverTypes as $p): ?>
               <?php 
                 $coverCode = strtoupper($p['cover_type_code']);
@@ -239,11 +249,12 @@ include __DIR__ . '/includes/header.php';
                     default => 'video/mp4',
                 };
                 $matClass = 'all ' . strtolower($coverCode);
+                $isOutOfStock = (($p['stock_status'] ?? 'in_stock') === 'out_of_stock') || (isset($p['stock_qty']) && (int) $p['stock_qty'] <= 0);
               ?>
-              <article class="store-product-card cover-item-card <?= e($matClass) ?>" data-slug="<?= e($p['slug']) ?>" data-cover-type="<?= e($coverCode) ?>" data-href="<?= e($designsUrl) ?>">
+              <article class="store-product-card cover-item-card <?= e($matClass) ?><?= $isOutOfStock ? ' is-out-of-stock' : '' ?>" data-slug="<?= e($p['slug']) ?>" data-cover-type="<?= e($coverCode) ?>" data-href="<?= $isOutOfStock ? '' : e($designsUrl) ?>">
                 
-                <!-- Product Thumbnail / Video Wrap -->
-                <a href="<?= e($designsUrl) ?>" class="card-image-link" tabindex="-1" aria-hidden="true">
+                <!-- LEFT SECTION: Tall Portrait Cover Preview -->
+                <a href="<?= $isOutOfStock ? '#' : e($designsUrl) ?>" class="card-image-link" tabindex="-1" aria-hidden="true"<?= $isOutOfStock ? ' onclick="return false;"' : '' ?>>
                   <div class="card-image-wrap">
                     <img 
                       src="<?= e($imgSrc) ?>" 
@@ -256,12 +267,13 @@ include __DIR__ . '/includes/header.php';
                         class="product-preview-video"
                         data-src="<?= e($p['video_path']) ?>"
                         src="<?= e($p['video_path']) ?>"
+                        poster="<?= e($imgSrc) ?>"
                         autoplay
                         loop
                         muted
                         playsinline
                         webkit-playsinline
-                        preload="auto"
+                        preload="metadata"
                         tabindex="-1"
                         aria-hidden="true"
                         disablepictureinpicture
@@ -278,37 +290,38 @@ include __DIR__ . '/includes/header.php';
                         <span>Preview</span>
                       </span>
                     <?php endif; ?>
-
-                    <span class="verified-fit-badge" aria-hidden="true">
-                      <span>Fit for <?= e($displayDeviceName) ?></span>
-                    </span>
                   </div>
                 </a>
 
-                <!-- Product Body Details -->
+                <!-- RIGHT SECTION: Cover Details -->
                 <div class="card-body">
-                  <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.35rem;">
-                    <span class="badge-cover-type-code badge-code-<?= strtolower($coverCode) ?>">
-                      <?= e($coverCode) ?>
-                    </span>
-                    <span class="card-device-context" style="margin: 0;">
+                  <div class="card-meta-top">
+                    <span class="card-device-context">
                       Fit for <strong><?= e($displayDeviceName) ?></strong>
                     </span>
+                    <?php if ($isOutOfStock): ?>
+                      <span class="badge-out-of-stock">Out of Stock</span>
+                    <?php endif; ?>
                   </div>
                   
                   <h2 class="card-title">
-                    <a href="<?= e($designsUrl) ?>" class="card-title-link">
-                      <?= e($p['product_name']) ?>
-                    </a>
+                    <?php if ($isOutOfStock): ?>
+                      <span class="card-title-link"><?= e($p['product_name']) ?></span>
+                    <?php else: ?>
+                      <a href="<?= e($designsUrl) ?>" class="card-title-link">
+                        <?= e($p['product_name']) ?>
+                      </a>
+                    <?php endif; ?>
                   </h2>
 
-                  <p class="card-description">
-                    <?= e(substr($p['description'] ?? '', 0, 85)) ?>…
-                  </p>
+                  <?php if (!empty($p['description'])): ?>
+                    <p class="card-description">
+                      <?= e($p['description']) ?>
+                    </p>
+                  <?php endif; ?>
 
                   <div class="card-footer">
                     <div class="card-price-wrap">
-                      <span class="price-label">Price</span>
                       <?php 
                         $reg = (float) ($p['regular_price'] ?? 0);
                         if ($reg <= 0) {
@@ -329,10 +342,16 @@ include __DIR__ . '/includes/header.php';
                       <?php endif; ?>
                     </div>
 
-                    <a href="<?= e($designsUrl) ?>" class="view-details-btn primary-action-btn">
-                      <span><?= $flow === 'custom' ? ('Select ' . e($p['product_name'])) : ('Select ' . e($coverCode) . ' & View Designs') ?></span>
-                      <span class="btn-arrow" aria-hidden="true">→</span>
-                    </a>
+                    <?php if ($isOutOfStock): ?>
+                      <span class="view-details-btn primary-action-btn is-disabled" aria-disabled="true">
+                        <span>Out of Stock</span>
+                      </span>
+                    <?php else: ?>
+                      <a href="<?= e($designsUrl) ?>" class="view-details-btn primary-action-btn">
+                        <span><?= $flow === 'custom' ? 'Select Cover' : ('Select ' . e($p['product_name']) . ' & View Designs') ?></span>
+                        <span class="btn-arrow" aria-hidden="true">→</span>
+                      </a>
+                    <?php endif; ?>
                   </div>
                 </div>
 

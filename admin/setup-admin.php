@@ -1,6 +1,6 @@
 <?php
 /**
- * CoverCraft - Initial Admin Account Setup
+ * PRINTCASY - Initial Admin Account Setup
  *
  * Secure bootstrap utility to initialize the store administrator.
  * Permanently locks itself as soon as the first administrator account is created.
@@ -27,7 +27,7 @@ $isLocked = ($adminCount > 0);
 // CLI Execution Mode
 if (php_sapi_name() === 'cli') {
     echo "=========================================================================\n";
-    echo "CoverCraft Admin Account Setup (CLI)\n";
+    echo "PRINTCASY Admin Account Setup (CLI)\n";
     echo "=========================================================================\n";
 
     if ($isLocked) {
@@ -38,7 +38,7 @@ if (php_sapi_name() === 'cli') {
 
     $username = $argv[1] ?? 'admin';
     $password = $argv[2] ?? bin2hex(random_bytes(8)); // 16-character strong random password
-    $email    = $argv[3] ?? 'admin@covercraft.local';
+    $email    = $argv[3] ?? 'admin@printcasy.local';
     $fullName = $argv[4] ?? 'Store Administrator';
 
     $hash = password_hash($password, PASSWORD_DEFAULT, ['cost' => 12]);
@@ -137,8 +137,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Initial Administrator Setup — CoverCraft</title>
-  <link rel="stylesheet" href="../assets/css/style.css">
+  <title>Initial Administrator Setup — PRINTCASY</title>
   <link rel="stylesheet" href="assets/css/admin.css">
 </head>
 <body class="admin-auth-body">
@@ -146,7 +145,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <div class="auth-card">
       <div class="auth-card-header">
         <div class="store-badge-row">
-          <span class="auth-logo-brand">CoverCraft</span>
+          <img src="../assets/images/PrintCasy%20Logo.png" alt="PRINTCASY" style="height: 32px; width: auto; object-fit: contain;">
           <span class="auth-panel-badge">Store Setup</span>
         </div>
         <h1 class="auth-title">Create Super Administrator</h1>

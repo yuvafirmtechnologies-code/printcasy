@@ -4,7 +4,8 @@
 # Compatible with Apache 2.4+ (Require) and Apache 2.2 (Order/Deny)
 # =========================================================================
 
-# 1. Disable directory browsing and CGI execution
+# 1. Primary storefront entry point & disable directory browsing/CGI execution
+DirectoryIndex shop.php index.php index.html
 Options -Indexes -ExecCGI
 
 # 2. Block access to hidden files and directories (dotfiles like .env, .git, etc.)
@@ -22,12 +23,12 @@ Options -Indexes -ExecCGI
 
 # 3. Block access to environment, configuration, documentation, and database dump files
 <IfModule mod_authz_core.c>
-    <FilesMatch "\.(env|env\..*|example|sql|log|md|bak|conf|ini|sh|bat|cmd|ps1)$">
+    <FilesMatch "\.(env|env\..*|example|sql|sqlite|sqlite3|db|log|md|bak|conf|ini|sh|bat|cmd|ps1|exe|dll|bin|tmp|temp)$">
         Require all denied
     </FilesMatch>
 </IfModule>
 <IfModule !mod_authz_core.c>
-    <FilesMatch "\.(env|env\..*|example|sql|log|md|bak|conf|ini|sh|bat|cmd|ps1)$">
+    <FilesMatch "\.(env|env\..*|example|sql|sqlite|sqlite3|db|log|md|bak|conf|ini|sh|bat|cmd|ps1|exe|dll|bin|tmp|temp)$">
         Order allow,deny
         Deny from all
     </FilesMatch>
@@ -50,8 +51,9 @@ Options -Indexes -ExecCGI
 <IfModule mod_headers.c>
     Header set X-Content-Type-Options "nosniff"
     Header set X-Frame-Options "SAMEORIGIN"
-    Header set X-XSS-Protection "1; mode=block"
     Header set Referrer-Policy "strict-origin-when-cross-origin"
+    Header set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://checkout.razorpay.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.razorpay.com; connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://api.postalpincode.in; frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
+    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" env=HTTPS
 </IfModule>
 
 # 6. Default Character Encoding

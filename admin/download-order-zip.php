@@ -11,7 +11,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/admin_auth.php';
-require_admin_login();
+require_admin_role(['super_admin', 'admin', 'order_manager', 'customer_support']);
 
 $orderId = (int) ($_GET['order_id'] ?? 0);
 if ($orderId <= 0) {
@@ -84,7 +84,7 @@ if ($addedFiles === 0) {
     die('None of the physical design files could be found on server storage.');
 }
 
-$downloadZipName = "CoverCraft_{$order['order_number']}_Photos.zip";
+$downloadZipName = "PRINTCASY_{$order['order_number']}_Photos.zip";
 
 header('Content-Description: File Transfer');
 header('Content-Type: application/zip');

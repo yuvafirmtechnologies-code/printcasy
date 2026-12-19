@@ -19,7 +19,7 @@ start_secure_session();
 
 $orderNumber = trim((string) ($_GET['order_number'] ?? ''));
 if (empty($orderNumber)) {
-    header('Location: index.php');
+    header('Location: shop.php');
     exit;
 }
 
@@ -33,7 +33,7 @@ if (!$order) {
       <div class="empty-state-card">
         <h2>Order Not Found</h2>
         <p>We could not find an order matching reference <strong><?= e($orderNumber) ?></strong>.</p>
-        <a href="index.php" class="primary-btn"><span>Back to Store</span></a>
+        <a href="shop.php" class="primary-btn"><span>Back to Store</span></a>
       </div>
     </main>
     <?php
@@ -61,7 +61,7 @@ if (!$isAuthorized) {
       <div class="empty-state-card">
         <h2>Access Denied</h2>
         <p>You are not authorized to view confirmation details for order <strong><?= e($orderNumber) ?></strong>. Please sign in or use <a href="track-order.php">Track Order</a>.</p>
-        <a href="index.php" class="primary-btn"><span>Back to Store</span></a>
+        <a href="shop.php" class="primary-btn"><span>Back to Store</span></a>
       </div>
     </main>
     <?php
@@ -69,8 +69,8 @@ if (!$isAuthorized) {
     exit;
 }
 
-// Never show order confirmation unless server-side payment verification marked order as paid
-if ($order['payment_status'] !== 'paid') {
+// Never show order confirmation unless server-side payment verification marked order as paid or partially_paid
+if (!in_array($order['payment_status'], ['paid', 'partially_paid'], true)) {
     if ($order['payment_status'] === 'failed') {
         header('Location: payment-failed.php?order_id=' . $orderId . '&error=' . urlencode('Payment for this order was not completed.'));
         exit;
@@ -123,11 +123,17 @@ require_once __DIR__ . '/includes/header.php';
         <span class="meta-card-label">Order Number</span>
         <span class="meta-card-value order-ref-mono"><?= e($order['order_number']) ?></span>
       </div>
+      <?php
+        $ordTotalF = (float) ($order['total_amount'] ?? 0);
+        $advPaidF = (float) ($order['advance_paid'] ?? 0);
+        $ordAdvPct = ($ordTotalF > 0 && $advPaidF > 0) ? (int) round(($advPaidF / $ordTotalF) * 100) : (int) site_setting('partial_cod_advance_pct', '25');
+        $ordBalPct = max(0, 100 - $ordAdvPct);
+      ?>
       <div class="meta-card">
         <span class="meta-card-label">Payment Status</span>
-        <span class="meta-card-value status-pill status-paid">
+        <span class="meta-card-value status-pill <?= $order['payment_status'] === 'partially_paid' ? 'status-pending' : 'status-paid' ?>">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/></svg>
-          <?= strtoupper(e($order['payment_status'])) ?>
+          <?= $order['payment_status'] === 'partially_paid' ? "PARTIALLY PAID ({$ordAdvPct}% ADVANCE)" : strtoupper(e($order['payment_status'])) ?>
         </span>
       </div>
       <div class="meta-card">
@@ -231,12 +237,26 @@ require_once __DIR__ . '/includes/header.php';
             </div>
             <hr class="summary-divider">
             <div class="summary-line summary-total-line">
-              <span>Total Paid:</span>
+              <span>Order Total:</span>
               <span class="final-total"><?= e($order['formatted_total']) ?></span>
             </div>
-            <p class="payment-method-note">
-              Paid securely via <strong>Razorpay</strong> (<?= !empty($payment['payment_method']) ? strtoupper(e($payment['payment_method'])) : 'Online' ?>)
-            </p>
+            <?php if (($order['payment_option'] ?? 'full_prepaid') === 'partial_cod_25'): ?>
+              <div class="summary-line" style="color: #16A34A; font-weight: 700;">
+                <span>Advance Paid Online (<?= $ordAdvPct ?>%):</span>
+                <span><?= format_inr_price((float) ($order['advance_paid'] ?? 0)) ?></span>
+              </div>
+              <div class="summary-line" style="color: #0B1F3A; font-weight: 700;">
+                <span>COD Balance on Delivery (<?= $ordBalPct ?>%):</span>
+                <span><?= format_inr_price((float) ($order['cod_balance'] ?? 0)) ?></span>
+              </div>
+              <p class="payment-method-note" style="background: #EFF6FF; border: 1px solid #BFDBFE; padding: 0.5rem 0.65rem; border-radius: 6px; color: #0B1F3A;">
+                Delivery Payment Status: <strong>COD Pending</strong> (Pay <?= format_inr_price((float) ($order['cod_balance'] ?? 0)) ?> to courier on delivery)
+              </p>
+            <?php else: ?>
+              <p class="payment-method-note">
+                Paid securely via <strong>Razorpay</strong> (<?= !empty($payment['payment_method']) ? strtoupper(e($payment['payment_method'])) : 'Online' ?>)
+              </p>
+            <?php endif; ?>
           </div>
         </div>
 
@@ -250,7 +270,7 @@ require_once __DIR__ . '/includes/header.php';
             </svg>
             <span>Track This Order</span>
           </a>
-          <a href="index.php" class="secondary-btn full-btn">
+          <a href="shop.php" class="secondary-btn full-btn">
             <span>Continue Shopping</span>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
           </a>
@@ -262,6 +282,16 @@ require_once __DIR__ . '/includes/header.php';
             </svg>
             <span>Print Receipt</span>
           </button>
+        </div>
+
+        <div class="order-policies-links" aria-label="Order Policies">
+          <a href="terms-and-conditions.php">Terms &amp; Conditions</a>
+          <span aria-hidden="true">•</span>
+          <a href="shipping-policy.php">Shipping &amp; Delivery Policy</a>
+          <span aria-hidden="true">•</span>
+          <a href="cancellation-refund-policy.php">Cancellation &amp; Refund Policy</a>
+          <span aria-hidden="true">•</span>
+          <a href="privacy-policy.php">Privacy Policy</a>
         </div>
       </div>
     </div>

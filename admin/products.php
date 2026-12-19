@@ -8,7 +8,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/admin_auth.php';
-require_admin_login();
+require_admin_role(['super_admin', 'admin', 'product_manager']);
 
 $pdo = getDB();
 
@@ -24,6 +24,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
+    if ($action === 'save_display_order') {
+        $orderIds = $_POST['order_ids'] ?? [];
+        if (is_array($orderIds) && !empty($orderIds)) {
+            $pdo->beginTransaction();
+            try {
+                $upOrd = $pdo->prepare("UPDATE `products` SET `display_order` = :ord, `updated_at` = CURRENT_TIMESTAMP WHERE `id` = :id");
+                $pos = 1;
+                foreach ($orderIds as $pid) {
+                    $pid = (int) $pid;
+                    if ($pid > 0) {
+                        $upOrd->execute([':ord' => $pos++, ':id' => $pid]);
+                    }
+                }
+                $pdo->commit();
+                log_admin_audit('cover_display_order_updated', 'products', 'display_order', implode(',', array_map('intval', $orderIds)));
+                set_admin_flash('success', 'Customer cover type display order updated.');
+            } catch (Throwable $e) {
+                $pdo->rollBack();
+                set_admin_flash('error', 'Failed to update display order: ' . $e->getMessage());
+            }
+        }
+        header('Location: products.php');
+        exit;
+    }
+
+    if ($action === 'save_layout') {
+        $layout = trim((string) ($_POST['cover_listing_layout'] ?? 'horizontal'));
+        if (!in_array($layout, ['horizontal', 'grid', 'list'], true)) {
+            $layout = 'horizontal';
+        }
+        update_store_setting('cover_listing_layout', $layout);
+        log_admin_audit('cover_layout_updated', 'settings', 'cover_listing_layout', $layout);
+        set_admin_flash('success', 'Customer cover listing layout updated to ' . ucfirst($layout) . ' View.');
+        header('Location: products.php');
+        exit;
+    }
+
     if ($action === 'toggle_status' && $productId > 0) {
         $stmt = $pdo->prepare("SELECT status FROM `products` WHERE id = :id");
         $stmt->execute([':id' => $productId]);
@@ -34,6 +71,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $upStmt->execute([':st' => $newStatus, ':id' => $productId]);
             set_admin_flash('success', "Product status changed to '{$newStatus}'.");
         }
+        header('Location: products.php');
+        exit;
+    }
+
+    if ($action === 'save_display_order') {
+        $orderIds = $_POST['order_ids'] ?? [];
+        if (is_array($orderIds) && !empty($orderIds)) {
+            $pdo->beginTransaction();
+            try {
+                $upOrd = $pdo->prepare("UPDATE `products` SET `display_order` = :ord, `updated_at` = CURRENT_TIMESTAMP WHERE `id` = :id");
+                $pos = 1;
+                foreach ($orderIds as $pid) {
+                    $pid = (int) $pid;
+                    if ($pid > 0) {
+                        $upOrd->execute([':ord' => $pos++, ':id' => $pid]);
+                    }
+                }
+                $pdo->commit();
+                log_admin_audit('cover_display_order_updated', 'products', 'display_order', implode(',', array_map('intval', $orderIds)));
+                set_admin_flash('success', 'Customer cover type display order updated.');
+            } catch (Throwable $e) {
+                $pdo->rollBack();
+                set_admin_flash('error', 'Failed to update display order: ' . $e->getMessage());
+            }
+        }
+        header('Location: products.php');
+        exit;
+    }
+
+    if ($action === 'save_layout') {
+        $layout = trim((string) ($_POST['cover_listing_layout'] ?? 'horizontal'));
+        if (!in_array($layout, ['horizontal', 'grid', 'list'], true)) {
+            $layout = 'horizontal';
+        }
+        update_store_setting('cover_listing_layout', $layout);
+        log_admin_audit('cover_layout_updated', 'settings', 'cover_listing_layout', $layout);
+        set_admin_flash('success', 'Customer cover listing layout updated to ' . ucfirst($layout) . ' View.');
         header('Location: products.php');
         exit;
     }
@@ -113,6 +187,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
+    if ($action === 'save_display_order') {
+        $orderIds = $_POST['order_ids'] ?? [];
+        if (is_array($orderIds) && !empty($orderIds)) {
+            $pdo->beginTransaction();
+            try {
+                $upOrd = $pdo->prepare("UPDATE `products` SET `display_order` = :ord, `updated_at` = CURRENT_TIMESTAMP WHERE `id` = :id");
+                $pos = 1;
+                foreach ($orderIds as $pid) {
+                    $pid = (int) $pid;
+                    if ($pid > 0) {
+                        $upOrd->execute([':ord' => $pos++, ':id' => $pid]);
+                    }
+                }
+                $pdo->commit();
+                log_admin_audit('cover_display_order_updated', 'products', 'display_order', implode(',', array_map('intval', $orderIds)));
+                set_admin_flash('success', 'Customer cover type display order updated.');
+            } catch (Throwable $e) {
+                $pdo->rollBack();
+                set_admin_flash('error', 'Failed to update display order: ' . $e->getMessage());
+            }
+        }
+        header('Location: products.php');
+        exit;
+    }
+
+    if ($action === 'save_layout') {
+        $layout = trim((string) ($_POST['cover_listing_layout'] ?? 'horizontal'));
+        if (!in_array($layout, ['horizontal', 'grid', 'list'], true)) {
+            $layout = 'horizontal';
+        }
+        update_store_setting('cover_listing_layout', $layout);
+        log_admin_audit('cover_layout_updated', 'settings', 'cover_listing_layout', $layout);
+        set_admin_flash('success', 'Customer cover listing layout updated to ' . ucfirst($layout) . ' View.');
+        header('Location: products.php');
+        exit;
+    }
+
     if ($action === 'delete' && $productId > 0) {
         // Safe Delete Check: Verify if product has dependent order items
         $checkStmt = $pdo->prepare("SELECT COUNT(*) FROM `order_items` WHERE `product_id` = :id");
@@ -127,6 +238,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->prepare("DELETE FROM `products` WHERE `id` = :id")->execute([':id' => $productId]);
             set_admin_flash('success', "Product #{$productId} deleted successfully.");
         }
+        header('Location: products.php');
+        exit;
+    }
+
+    if ($action === 'save_display_order') {
+        $orderIds = $_POST['order_ids'] ?? [];
+        if (is_array($orderIds) && !empty($orderIds)) {
+            $pdo->beginTransaction();
+            try {
+                $upOrd = $pdo->prepare("UPDATE `products` SET `display_order` = :ord, `updated_at` = CURRENT_TIMESTAMP WHERE `id` = :id");
+                $pos = 1;
+                foreach ($orderIds as $pid) {
+                    $pid = (int) $pid;
+                    if ($pid > 0) {
+                        $upOrd->execute([':ord' => $pos++, ':id' => $pid]);
+                    }
+                }
+                $pdo->commit();
+                log_admin_audit('cover_display_order_updated', 'products', 'display_order', implode(',', array_map('intval', $orderIds)));
+                set_admin_flash('success', 'Customer cover type display order updated.');
+            } catch (Throwable $e) {
+                $pdo->rollBack();
+                set_admin_flash('error', 'Failed to update display order: ' . $e->getMessage());
+            }
+        }
+        header('Location: products.php');
+        exit;
+    }
+
+    if ($action === 'save_layout') {
+        $layout = trim((string) ($_POST['cover_listing_layout'] ?? 'horizontal'));
+        if (!in_array($layout, ['horizontal', 'grid', 'list'], true)) {
+            $layout = 'horizontal';
+        }
+        update_store_setting('cover_listing_layout', $layout);
+        log_admin_audit('cover_layout_updated', 'settings', 'cover_listing_layout', $layout);
+        set_admin_flash('success', 'Customer cover listing layout updated to ' . ucfirst($layout) . ' View.');
         header('Location: products.php');
         exit;
     }
@@ -159,6 +307,8 @@ $stmt = $pdo->prepare("
         p.sale_price,
         p.price,
         p.status,
+        p.display_order,
+        p.video_path,
         p.created_at,
         p.updated_at,
         COALESCE(pi.image_path, 'assets/images/products/cover-1-front.svg') AS primary_image,
@@ -168,12 +318,15 @@ $stmt = $pdo->prepare("
     LEFT JOIN `order_items` oi ON p.id = oi.product_id
     {$whereSql}
     GROUP BY p.id
-    ORDER BY p.id ASC
+    ORDER BY p.display_order ASC, p.id ASC
 ");
 $stmt->execute($params);
 $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-$pageTitle = 'Product Management — CoverCraft Admin';
+$allOrderedProducts = $pdo->query("SELECT id, product_name, status, display_order FROM `products` ORDER BY `display_order` ASC, `id` ASC")->fetchAll(PDO::FETCH_ASSOC);
+$currentLayout = site_setting('cover_listing_layout', 'horizontal');
+
+$pageTitle = 'Product Management — PRINTCASY Admin';
 require_once __DIR__ . '/includes/header.php';
 ?>
 
@@ -183,25 +336,25 @@ require_once __DIR__ . '/includes/header.php';
     <p>Manage customized mobile back cover designs, prices, and storefront availability.</p>
   </div>
   <div class="page-header-actions">
-    <button type="button" class="secondary-btn" onclick="toggleBulkPriceEditor()" title="Quickly edit regular and sale prices for all products">
+    <button type="button" class="admin-btn admin-btn-secondary" onclick="toggleBulkPriceEditor()" title="Quickly edit regular and sale prices for all products">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
       <span>Bulk Price Editor</span>
     </button>
-    <a href="product-add.php" class="primary-btn">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+    <a href="product-add.php" class="admin-btn admin-btn-primary">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
       <span>Add New Cover</span>
     </a>
   </div>
 </div>
 
 <!-- Collapsible Bulk Price Editor Card -->
-<div id="bulkPriceCard" class="admin-card" style="display: <?= !empty($_GET['bulk']) ? 'block' : 'none' ?>; margin-bottom: 1.5rem; border: 2px solid #2563eb;">
-  <div class="admin-card-header" style="background: var(--admin-border-subtle, #EFE9DB); display: flex; justify-content: space-between; align-items: center;">
+<div id="bulkPriceCard" class="admin-card" style="display: <?= !empty($_GET['bulk']) ? 'block' : 'none' ?>; border: 2px solid var(--admin-primary);">
+  <div class="admin-card-header" style="background: var(--admin-surface-subtle);">
     <div>
-      <h2 class="admin-card-title" style="color: var(--admin-primary, #173F32); margin: 0 0 0.25rem 0;">Bulk Price Editor</h2>
-      <p style="font-size: 0.8125rem; color: var(--admin-primary, #173F32); margin: 0;">Adjust Regular and Sale prices across the entire catalogue in one click. Leave Sale Price empty to sell at Regular Price.</p>
+      <h2 class="admin-card-title" style="color: var(--admin-navy); margin: 0 0 0.25rem 0;">Bulk Price Editor</h2>
+      <p style="font-size: 0.8125rem; color: var(--admin-text-muted); margin: 0;">Adjust Regular and Sale prices across the entire catalogue in one click. Leave Sale Price empty to sell at Regular Price.</p>
     </div>
-    <button type="button" class="secondary-btn btn-sm" onclick="toggleBulkPriceEditor()">✕ Close</button>
+    <button type="button" class="admin-btn admin-btn-secondary admin-btn-sm" onclick="toggleBulkPriceEditor()">✕ Close</button>
   </div>
   <div class="admin-card-body">
     <form method="POST" action="products.php">
@@ -257,19 +410,136 @@ function toggleBulkPriceEditor() {
 }
 </script>
 
+<!-- Display Order & Customer View Layout Controls -->
+<div class="admin-grid-2">
+  <div class="admin-card">
+    <div class="admin-card-header">
+      <h2 class="admin-card-title">Customer Cover Type Display Order</h2>
+    </div>
+    <div class="admin-card-body">
+      <p style="font-size: 0.78rem; color: var(--admin-text-muted); margin: 0 0 0.65rem;">
+        Drag rows or use ↑ / ↓ buttons to set the exact order shown to customers.
+      </p>
+      <form method="POST" action="products.php" id="displayOrderForm">
+        <?= admin_csrf_field() ?>
+        <input type="hidden" name="action" value="save_display_order">
+        <ul id="coverOrderList" style="list-style: none; padding: 0; margin: 0 0 0.75rem; display: flex; flex-direction: column; gap: 0.4rem;">
+          <?php foreach ($allOrderedProducts as $idx => $op): ?>
+            <li draggable="true" class="order-drag-item" style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.45rem 0.65rem; background: #f8fafc; border: 1px solid var(--admin-border); border-radius: 6px; cursor: grab;">
+              <input type="hidden" name="order_ids[]" value="<?= (int) $op['id'] ?>">
+              <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <span style="color: #94a3b8; font-weight: 700;">☰</span>
+                <span class="order-pos-num" style="font-weight: 700; color: #0066CC;"><?= $idx + 1 ?>.</span>
+                <strong><?= e($op['product_name']) ?></strong>
+                <?php if ($op['status'] !== 'active'): ?><small style="color: #64748b;">(<?= e($op['status']) ?>)</small><?php endif; ?>
+              </div>
+              <div style="display: inline-flex; gap: 0.25rem;">
+                <button type="button" class="secondary-btn btn-sm" onclick="moveOrderRow(this, -1)" title="Move Up">↑</button>
+                <button type="button" class="secondary-btn btn-sm" onclick="moveOrderRow(this, 1)" title="Move Down">↓</button>
+              </div>
+            </li>
+          <?php endforeach; ?>
+        </ul>
+        <div id="orderPreviewLine" style="font-size: 0.76rem; color: #0B1F3A; margin-bottom: 0.65rem;">
+          Preview: <strong><?= e(implode(' → ', array_map(fn($x) => $x['product_name'], array_filter($allOrderedProducts, fn($x) => $x['status'] === 'active')))) ?></strong>
+        </div>
+        <button type="submit" class="primary-btn btn-sm">Save Display Order</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="admin-card">
+    <div class="admin-card-header">
+      <h2 class="admin-card-title">Customer Cover Listing Layout</h2>
+    </div>
+    <div class="admin-card-body">
+      <p style="font-size: 0.78rem; color: var(--admin-text-muted); margin: 0 0 0.75rem;">
+        Choose how compatible cover types are arranged on the customer cover selection page.
+      </p>
+      <form method="POST" action="products.php" class="form-grid" style="gap: 0.55rem;">
+        <?= admin_csrf_field() ?>
+        <input type="hidden" name="action" value="save_layout">
+        <label style="display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.65rem; border: 1px solid var(--admin-border); border-radius: 6px; cursor: pointer;">
+          <input type="radio" name="cover_listing_layout" value="horizontal" <?= $currentLayout === 'horizontal' ? 'checked' : '' ?>>
+          <span><strong>Horizontal Card View</strong> (Portrait image left, details right)</span>
+        </label>
+        <label style="display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.65rem; border: 1px solid var(--admin-border); border-radius: 6px; cursor: pointer;">
+          <input type="radio" name="cover_listing_layout" value="grid" <?= $currentLayout === 'grid' ? 'checked' : '' ?>>
+          <span><strong>Grid View</strong> (Vertical cards in responsive multi-column grid)</span>
+        </label>
+        <label style="display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.65rem; border: 1px solid var(--admin-border); border-radius: 6px; cursor: pointer;">
+          <input type="radio" name="cover_listing_layout" value="list" <?= $currentLayout === 'list' ? 'checked' : '' ?>>
+          <span><strong>List View</strong> (Full-width compact horizontal rows)</span>
+        </label>
+        <div style="margin-top: 0.25rem;">
+          <button type="submit" class="primary-btn btn-sm">Save View Layout</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+function refreshOrderNumbers() {
+  const list = document.getElementById('coverOrderList');
+  if (!list) return;
+  const items = Array.from(list.querySelectorAll('li'));
+  const names = [];
+  items.forEach((li, idx) => {
+    const num = li.querySelector('.order-pos-num');
+    if (num) num.textContent = (idx + 1) + '.';
+    const strong = li.querySelector('strong');
+    if (strong) names.push(strong.textContent.trim());
+  });
+  const prev = document.getElementById('orderPreviewLine');
+  if (prev) prev.innerHTML = 'Preview: <strong>' + names.join(' → ') + '</strong>';
+}
+function moveOrderRow(btn, dir) {
+  const li = btn.closest('li');
+  const list = document.getElementById('coverOrderList');
+  if (!li || !list) return;
+  if (dir < 0 && li.previousElementSibling) {
+    list.insertBefore(li, li.previousElementSibling);
+  } else if (dir > 0 && li.nextElementSibling) {
+    list.insertBefore(li.nextElementSibling, li);
+  }
+  refreshOrderNumbers();
+}
+(function() {
+  const list = document.getElementById('coverOrderList');
+  if (!list) return;
+  let dragEl = null;
+  list.addEventListener('dragstart', function(e) {
+    dragEl = e.target.closest('li');
+    if (dragEl) e.dataTransfer.effectAllowed = 'move';
+  });
+  list.addEventListener('dragover', function(e) {
+    e.preventDefault();
+    const target = e.target.closest('li');
+    if (dragEl && target && target !== dragEl) {
+      const rect = target.getBoundingClientRect();
+      const after = (e.clientY - rect.top) > (rect.height / 2);
+      list.insertBefore(dragEl, after ? target.nextElementSibling : target);
+      refreshOrderNumbers();
+    }
+  });
+  list.addEventListener('dragend', function() { dragEl = null; refreshOrderNumbers(); });
+})();
+</script>
+
 <!-- Search & Status Filter Bar -->
-<div class="filter-bar" style="margin-bottom: 1.25rem;">
+<div class="filter-bar">
   <form method="GET" action="products.php" style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; width: 100%;">
-    <input type="text" name="q" class="form-input" placeholder="Search product name or slug..." value="<?= e($searchQuery) ?>" style="flex: 1; min-width: 200px; max-width: 360px;">
-    <select name="status" class="form-input" style="width: auto; min-width: 150px;">
+    <input type="text" name="q" class="admin-input" placeholder="Search product name or slug..." value="<?= e($searchQuery) ?>" style="flex: 1 1 200px; min-width: 0; max-width: 360px;">
+    <select name="status" class="filter-select">
       <option value="all" <?= $statusFilter === 'all' ? 'selected' : '' ?>>All Statuses</option>
       <option value="active" <?= $statusFilter === 'active' ? 'selected' : '' ?>>Active</option>
       <option value="inactive" <?= $statusFilter === 'inactive' ? 'selected' : '' ?>>Inactive</option>
       <option value="draft" <?= $statusFilter === 'draft' ? 'selected' : '' ?>>Draft</option>
     </select>
-    <button type="submit" class="secondary-btn">Filter</button>
+    <button type="submit" class="admin-btn admin-btn-secondary admin-btn-sm">Filter</button>
     <?php if ($searchQuery !== '' || $statusFilter !== 'all'): ?>
-      <a href="products.php" class="secondary-btn">Clear</a>
+      <a href="products.php" class="admin-btn admin-btn-secondary admin-btn-sm">Clear</a>
     <?php endif; ?>
   </form>
 </div>
@@ -332,9 +602,19 @@ function toggleBulkPriceEditor() {
               <?php endif; ?>
             </td>
             <td>
-              <span class="badge-status status-<?= e($prod['status']) ?>">
-                <?= strtoupper(e($prod['status'])) ?>
-              </span>
+              <?php if ($prod['status'] === 'active'): ?>
+                <span class="badge-status status-active" style="background: #dcfce7; color: #15803d; border: 1px solid #86efac;">
+                  ACTIVE
+                </span>
+              <?php elseif ($prod['status'] === 'inactive'): ?>
+                <span class="badge-status status-inactive" style="background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1;">
+                  INACTIVE
+                </span>
+              <?php else: ?>
+                <span class="badge-status status-<?= e($prod['status']) ?>">
+                  <?= strtoupper(e($prod['status'])) ?>
+                </span>
+              <?php endif; ?>
             </td>
             <td>
               <?= (int) $prod['order_item_count'] ?> item<?= (int) $prod['order_item_count'] !== 1 ? 's' : '' ?>
@@ -356,8 +636,18 @@ function toggleBulkPriceEditor() {
                   <?= admin_csrf_field() ?>
                   <input type="hidden" name="action" value="toggle_status">
                   <input type="hidden" name="product_id" value="<?= (int) $prod['id'] ?>">
-                  <button type="submit" class="secondary-btn btn-sm" title="Toggle Active / Inactive">
-                    <span><?= ($prod['status'] === 'active') ? 'Deactivate' : 'Activate' ?></span>
+                  <button
+                    type="submit"
+                    class="secondary-btn btn-sm"
+                    role="switch"
+                    aria-checked="<?= ($prod['status'] === 'active') ? 'true' : 'false' ?>"
+                    title="<?= ($prod['status'] === 'active') ? 'Click to deactivate product' : 'Click to activate product' ?>"
+                    style="display: inline-flex; align-items: center; gap: 0.4rem; min-height: 32px; padding: 0.25rem 0.6rem;"
+                  >
+                    <span style="display: inline-block; width: 28px; height: 16px; border-radius: 999px; background: <?= ($prod['status'] === 'active') ? '#16a34a' : '#cbd5e1' ?>; position: relative; transition: background 0.15s ease;">
+                      <span style="position: absolute; top: 2px; left: <?= ($prod['status'] === 'active') ? '14px' : '2px' ?>; width: 12px; height: 12px; border-radius: 50%; background: #ffffff; transition: left 0.15s ease;"></span>
+                    </span>
+                    <span><?= ($prod['status'] === 'active') ? 'Active' : 'Inactive' ?></span>
                   </button>
                 </form>
 

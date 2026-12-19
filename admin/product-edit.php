@@ -6,7 +6,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/admin_auth.php';
-require_admin_login();
+require_admin_role(['super_admin', 'admin', 'product_manager']);
 
 $pdo = getDB();
 $productId = (int) ($_GET['id'] ?? ($_POST['product_id'] ?? 0));
@@ -74,14 +74,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $finfo = new finfo(FILEINFO_MIME_TYPE);
                 $mime = $finfo->file($file['tmp_name']);
 
-                if (!in_array($ext, $allowedExts, true) || !in_array($mime, ALLOWED_IMAGE_MIMES, true)) {
+                if ($file['size'] <= 0 || $file['size'] > MAX_UPLOAD_BYTES) {
+                    $error = 'Image exceeds the maximum allowed size (' . round(MAX_UPLOAD_BYTES / (1024 * 1024)) . ' MB).';
+                } elseif (!in_array($ext, $allowedExts, true) || !in_array($mime, ALLOWED_IMAGE_MIMES, true) || @getimagesize($file['tmp_name']) === false) {
                     $error = 'Image must be a valid JPG, PNG, or WebP file.';
                 } else {
                     $destDir = ROOT_PATH . '/assets/images/products';
                     if (!is_dir($destDir)) {
                         @mkdir($destDir, 0755, true);
                     }
-                    $imageFilename = "custom-{$product['slug']}-" . time() . ".{$ext}";
+                    $imageFilename = "custom-{$product['slug']}-" . bin2hex(random_bytes(8)) . ".{$ext}";
                     $destPath = $destDir . DIRECTORY_SEPARATOR . $imageFilename;
                     if (move_uploaded_file($file['tmp_name'], $destPath)) {
                         $relPath = "assets/images/products/{$imageFilename}";
@@ -270,7 +272,7 @@ $imagesStmt = $pdo->prepare("SELECT * FROM `product_images` WHERE `product_id` =
 $imagesStmt->execute([':pid' => $productId]);
 $images = $imagesStmt->fetchAll(PDO::FETCH_ASSOC);
 
-$pageTitle = 'Edit Product: ' . ($product['product_name'] ?? '') . ' — CoverCraft Admin';
+$pageTitle = 'Edit Product: ' . ($product['product_name'] ?? '') . ' — PRINTCASY Admin';
 require_once __DIR__ . '/includes/header.php';
 ?>
 
@@ -296,7 +298,7 @@ require_once __DIR__ . '/includes/header.php';
   </div>
 <?php endif; ?>
 
-<div style="display: grid; grid-template-columns: 1fr 380px; gap: 1.5rem; align-items: start;">
+<div class="admin-grid-aside">
   <!-- Left Column: Core Product Details -->
   <div class="admin-card">
     <div class="admin-card-header">

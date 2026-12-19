@@ -93,7 +93,7 @@ try {
                 SELECT p.id AS payment_record_id, p.order_id, p.payment_status AS current_payment_status,
                        p.gateway_payment_id,
                        o.order_number, o.payment_status AS order_payment_status,
-                       o.total_amount
+                       o.total_amount, o.payment_option
                 FROM `payments` p
                 JOIN `orders` o ON p.order_id = o.id
                 WHERE p.gateway_order_id = :gid
@@ -113,8 +113,8 @@ try {
             $internalOrderId = (int) $record['order_id'];
             $orderNumber     = (string) $record['order_number'];
 
-            // 1. Idempotency Check: already paid with this exact payment ID
-            if ($record['order_payment_status'] === 'paid') {
+            // 1. Idempotency Check: already paid/partially_paid with this exact payment ID
+            if (in_array($record['order_payment_status'], ['paid', 'partially_paid'], true)) {
                 error_log("Razorpay Webhook: Order {$orderNumber} is already marked paid (idempotent ignore)");
                 echo json_encode(['status' => 'success', 'message' => 'Order already processed']);
                 exit;
@@ -161,8 +161,9 @@ try {
                 exit;
             }
 
-            // 5. Check 4: Amount Verification in Integer Paise
-            $expectedPaise = inr_to_paise((float) $record['total_amount']);
+            // 5. Check 4: Amount Verification in Integer Paise (100% or 25% advance)
+            $expectedSplit = calculate_split_payment((float) $record['total_amount'], (string) ($record['payment_option'] ?? 'full_prepaid'));
+            $expectedPaise = inr_to_paise($expectedSplit['online_amount']);
             if ($actualPaise !== $expectedPaise) {
                 error_log("Razorpay Webhook SECURITY ALERT: Amount mismatch for Order {$orderNumber}. Expected: {$expectedPaise} paise, Received: {$actualPaise} paise");
                 update_order_payment_failure($internalOrderId, "Webhook amount mismatch: expected {$expectedPaise}, got {$actualPaise}");
@@ -188,6 +189,10 @@ try {
                 $method,
                 $paymentEntity
             );
+            require_once __DIR__ . '/includes/EmailService.php';
+            $paidOrder = get_order_by_id((int) $internalOrderId);
+            $payEmailEvt = (($paidOrder['payment_option'] ?? '') === 'partial_cod_25') ? 'advance_paid' : 'payment_success';
+            notify_order_event((int) $internalOrderId, $payEmailEvt, ['transaction_id' => $paymentId]);
             error_log("Razorpay Webhook: Successfully processed {$event} for Order ID {$internalOrderId} ({$orderNumber})");
             break;
 

@@ -6,7 +6,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/admin_auth.php';
-require_admin_login();
+require_admin_role(['super_admin', 'admin', 'product_manager']);
 
 $pdo = getDB();
 $error = '';
@@ -79,6 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // Insert product
                 $pdo->beginTransaction();
                 try {
+                    $uploadedFilesToCleanup = [];
                     // Handle preview video upload if provided
                     $videoRelPath = null;
                     if (!empty($_FILES['preview_video']['name']) && $_FILES['preview_video']['error'] === UPLOAD_ERR_OK) {
@@ -112,12 +113,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             throw new RuntimeException("Failed to save uploaded preview video.");
                         }
 
+                        $uploadedFilesToCleanup[] = $videoDestPath;
                         $videoRelPath = "assets/videos/products/{$videoFilename}";
                     }
 
                     $insertStmt = $pdo->prepare("
-                        INSERT INTO `products` (`product_name`, `slug`, `regular_price`, `sale_price`, `price`, `status`, `description`, `specifications`)
-                        VALUES (:name, :slug, :reg_price, :sale_price, :price, :status, :desc, :specs)
+                        INSERT INTO `products` (`product_name`, `slug`, `regular_price`, `sale_price`, `price`, `status`, `description`, `specifications`, `video_path`)
+                        VALUES (:name, :slug, :reg_price, :sale_price, :price, :status, :desc, :specs, :video_path)
                     ");
                     $insertStmt->execute([
                         ':name'       => $name,
@@ -127,7 +129,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         ':price'      => $effectivePrice,
                         ':status'     => $status,
                         ':desc'       => $desc,
-                        ':specs'      => $specs
+                        ':specs'      => $specs,
+                        ':video_path' => $videoRelPath
                     ]);
                     $newId = (int) $pdo->lastInsertId();
 
@@ -139,7 +142,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $finfo = new finfo(FILEINFO_MIME_TYPE);
                         $mime = $finfo->file($file['tmp_name']);
 
-                        if (!in_array($ext, $allowedExts, true) || !in_array($mime, ALLOWED_IMAGE_MIMES, true)) {
+                        if ($file['size'] <= 0 || $file['size'] > MAX_UPLOAD_BYTES) {
+                            throw new RuntimeException("Uploaded image exceeds the maximum allowed size (" . round(MAX_UPLOAD_BYTES / (1024 * 1024)) . " MB).");
+                        }
+                        if (!in_array($ext, $allowedExts, true) || !in_array($mime, ALLOWED_IMAGE_MIMES, true) || @getimagesize($file['tmp_name']) === false) {
                             throw new RuntimeException("Uploaded image must be a valid JPG, PNG, or WebP file.");
                         }
 
@@ -147,11 +153,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         if (!is_dir($destDir)) {
                             @mkdir($destDir, 0755, true);
                         }
-                        $imageFilename = "custom-{$slug}-" . time() . ".{$ext}";
+                        $imageFilename = "custom-{$slug}-" . bin2hex(random_bytes(8)) . ".{$ext}";
                         $destPath = $destDir . DIRECTORY_SEPARATOR . $imageFilename;
                         if (!move_uploaded_file($file['tmp_name'], $destPath)) {
                             throw new RuntimeException("Failed to save uploaded product image.");
                         }
+                        $uploadedFilesToCleanup[] = $destPath;
 
                         $relPath = "assets/images/products/{$imageFilename}";
                         $imgStmt = $pdo->prepare("
@@ -178,6 +185,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 } catch (Throwable $e) {
                     $pdo->rollBack();
+                    foreach ($uploadedFilesToCleanup as $tmpFile) {
+                        if (is_file($tmpFile)) {
+                            @unlink($tmpFile);
+                        }
+                    }
                     $error = "Failed to create product: " . $e->getMessage();
                 }
             }
@@ -186,7 +198,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$pageTitle = 'Add New Cover Product — CoverCraft Admin';
+$pageTitle = 'Add New Cover Product — PRINTCASY Admin';
 require_once __DIR__ . '/includes/header.php';
 ?>
 

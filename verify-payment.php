@@ -112,7 +112,7 @@ $stmt = $pdo->prepare("
     SELECT p.id AS payment_id, p.order_id, p.payment_status AS current_payment_status,
            p.gateway_payment_id,
            o.id AS internal_order_id, o.order_number, o.payment_status AS order_payment_status,
-           o.total_amount
+           o.total_amount, o.payment_option
     FROM `payments` p
     JOIN `orders` o ON p.order_id = o.id
     WHERE p.gateway_order_id = :gid
@@ -138,7 +138,7 @@ $orderNumber     = (string) $orderRecord['order_number'];
 // -------------------------------------------------------------------------
 // 3. Idempotency Check: Order already paid with this exact payment ID
 // -------------------------------------------------------------------------
-if ($orderRecord['order_payment_status'] === 'paid') {
+if (in_array($orderRecord['order_payment_status'], ['paid', 'partially_paid'], true)) {
     if (!empty($orderRecord['gateway_payment_id']) && hash_equals($orderRecord['gateway_payment_id'], $paymentId)) {
         if (isset($_SESSION['active_checkout'])) {
             unset($_SESSION['active_checkout']);
@@ -249,9 +249,10 @@ if ($paymentStatus !== 'captured') {
 }
 
 // -------------------------------------------------------------------------
-// 8. Check 4: Payment amount must strictly match order total in integer paise
+// 8. Check 4: Payment amount must strictly match expected online amount (100% or 25% advance)
 // -------------------------------------------------------------------------
-$expectedPaise = inr_to_paise((float) $orderRecord['total_amount']);
+$expectedSplit = calculate_split_payment((float) $orderRecord['total_amount'], (string) ($orderRecord['payment_option'] ?? 'full_prepaid'));
+$expectedPaise = inr_to_paise($expectedSplit['online_amount']);
 $actualPaise   = isset($paymentDetails['amount']) ? (int) $paymentDetails['amount'] : 0;
 
 if ($actualPaise !== $expectedPaise) {
@@ -306,6 +307,11 @@ if (!isset($_SESSION['authorized_orders']) || !is_array($_SESSION['authorized_or
     $_SESSION['authorized_orders'] = [];
 }
 $_SESSION['authorized_orders'][(int) $internalOrderId] = true;
+
+require_once __DIR__ . '/includes/EmailService.php';
+$paidOrder = get_order_by_id((int) $internalOrderId);
+$payEmailEvt = (($paidOrder['payment_option'] ?? '') === 'partial_cod_25') ? 'advance_paid' : 'payment_success';
+notify_order_event((int) $internalOrderId, $payEmailEvt, ['transaction_id' => $paymentId]);
 
 // Clear active checkout session context
 if (isset($_SESSION['active_checkout'])) {

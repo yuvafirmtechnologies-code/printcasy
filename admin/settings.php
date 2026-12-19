@@ -9,15 +9,31 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/admin_auth.php';
-require_admin_login();
+require_admin_role(['super_admin', 'admin']);
+require_once dirname(__DIR__) . '/includes/policies.php';
 
 $pdo = getDB();
 $error = '';
+$policyDefs = get_policy_definitions();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $token = $_POST['_admin_csrf_token'] ?? null;
     if (!verify_admin_csrf_token($token)) {
         $error = 'CSRF validation failed. Settings not saved.';
+    } elseif (($_POST['form_action'] ?? 'save_general') === 'save_policies') {
+        $postedPolicies = $_POST['policies'] ?? [];
+        if (is_array($postedPolicies)) {
+            foreach ($policyDefs as $slug => $pInfo) {
+                $raw = trim((string) ($postedPolicies[$slug] ?? ''));
+                $defaultRaw = trim(get_default_policy_content($slug));
+                // Store empty string when matching default so dynamic placeholders stay live
+                $toSave = ($raw === '' || $raw === $defaultRaw) ? '' : $raw;
+                update_store_setting($pInfo['setting_key'], $toSave);
+            }
+        }
+        set_admin_flash('success', 'Policy page contents successfully updated.');
+        header('Location: settings.php#policies-editor');
+        exit;
     } else {
         $storeName = sanitize_text($_POST['store_name'] ?? '');
         $storeTagline = sanitize_text($_POST['store_tagline'] ?? '');
@@ -52,16 +68,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // Load current settings from database
-$storeName = get_store_setting('store_name', 'CoverCraft');
-$storeTagline = get_store_setting('store_tagline', 'Custom Mobile Covers & Phone Cases');
-$contactEmail = get_store_setting('contact_email', 'support@covercraft.local');
-$contactPhone = get_store_setting('contact_phone', '+91 98765 43210');
-$storeAddress = get_store_setting('store_address', 'Indiranagar, Bengaluru, Karnataka, India - 560038');
+$storeName = get_store_setting('store_name', 'PRINTCASY');
+$storeTagline = get_store_setting('store_tagline', 'Your Style. Your Case.');
+$contactEmail = get_store_setting('contact_email', 'support@printcasy.local');
+$contactPhone = get_store_setting('contact_phone', '+91 9949004937');
+$storeAddress = get_store_setting('store_address', '[PLACEHOLDER: Registered Business Address]');
 $shippingCharge = (float) get_store_setting('shipping_charge', '49.00');
 $freeShippingThreshold = (float) get_store_setting('free_shipping_threshold', '499.00');
 $turnaround = get_store_setting('print_turnaround_info', 'Custom UV prints are prepared within 24–48 business hours.');
 
-$pageTitle = 'Store Settings — CoverCraft Admin';
+$pageTitle = 'Store Settings — PRINTCASY Admin';
 require_once __DIR__ . '/includes/header.php';
 ?>
 
@@ -78,7 +94,7 @@ require_once __DIR__ . '/includes/header.php';
   </div>
 <?php endif; ?>
 
-<div style="display: grid; grid-template-columns: 1fr 360px; gap: 1.5rem; align-items: start;">
+<div class="admin-grid-aside">
   <!-- Settings Form -->
   <div class="admin-card">
     <div class="admin-card-header">
@@ -174,6 +190,46 @@ require_once __DIR__ . '/includes/header.php';
         🔒 <strong>Security Policy:</strong> Razorpay Key Secrets and webhook credentials remain encrypted inside <code>.env</code> and are never displayed in the administrator web UI.
       </div>
     </div>
+  </div>
+</div>
+
+<!-- Policies & Legal Information Editor -->
+<div class="admin-card" id="policies-editor" style="margin-top: 1.5rem;">
+  <div class="admin-card-header">
+    <h2 class="admin-card-title">Policies &amp; Legal Pages Content</h2>
+  </div>
+  <div class="admin-card-body">
+    <p style="font-size: 0.85rem; color: var(--admin-text-muted); margin-top: 0; margin-bottom: 1rem;">
+      Edit customer-facing policy pages without modifying PHP files. Use numbered headings (e.g. <code>1. Section Title</code>) and blank lines between paragraphs. Clear a box to restore the default template.
+    </p>
+    <form method="POST" action="settings.php#policies-editor" class="form-grid">
+      <?= admin_csrf_field() ?>
+      <input type="hidden" name="form_action" value="save_policies">
+
+      <?php foreach ($policyDefs as $slug => $pInfo): ?>
+        <div class="form-group" style="border: 1px solid var(--admin-border); border-radius: 8px; padding: 0.9rem 1rem; background: #ffffff;">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.45rem; flex-wrap: wrap;">
+            <label for="policy_<?= e($slug) ?>" class="form-label" style="margin: 0; font-weight: 700;">
+              <?= e($pInfo['title']) ?>
+            </label>
+            <a href="../<?= e($pInfo['file']) ?>" target="_blank" class="secondary-btn btn-sm" style="font-size: 0.75rem; padding: 0.2rem 0.55rem;">View Page ↗</a>
+          </div>
+          <textarea
+            id="policy_<?= e($slug) ?>"
+            name="policies[<?= e($slug) ?>]"
+            class="form-input"
+            rows="6"
+            style="font-size: 0.8125rem; line-height: 1.5;"
+          ><?= e(get_policy_content($slug)) ?></textarea>
+        </div>
+      <?php endforeach; ?>
+
+      <div style="display: flex; justify-content: flex-end; margin-top: 0.5rem;">
+        <button type="submit" class="primary-btn">
+          <span>Save All Policy Pages</span>
+        </button>
+      </div>
+    </form>
   </div>
 </div>
 

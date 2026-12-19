@@ -1,12 +1,12 @@
 <?php
 /**
- * CoverCraft - Admin Phone Brands Management (Phase 5)
+ * PRINTCASY - Admin Phone Brands Management (Phase 4)
  */
 
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/admin_auth.php';
-require_admin_login();
+require_admin_role(['super_admin', 'admin', 'product_manager']);
 require_once __DIR__ . '/includes/catalogue_manager.php';
 
 $error = '';
@@ -62,7 +62,7 @@ if ($searchQuery !== '') {
     });
 }
 
-$pageTitle = 'Phone Brands — CoverCraft Admin';
+$pageTitle = 'Phone Brands — PRINTCASY Admin';
 require_once __DIR__ . '/includes/header.php';
 ?>
 
@@ -72,7 +72,7 @@ require_once __DIR__ . '/includes/header.php';
     <p>Manage smartphone manufacturers and supported phone device brands.</p>
   </div>
   <div class="page-header-actions">
-    <button type="button" class="primary-btn" data-modal-target="modal-add-brand">
+    <button type="button" class="admin-btn admin-btn-primary" data-modal-target="modal-add-brand">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
       <span>Add New Brand</span>
     </button>
@@ -89,9 +89,9 @@ require_once __DIR__ . '/includes/header.php';
 <div class="filter-bar">
   <form method="GET" action="phone-brands.php" style="display: flex; gap: 0.75rem; width: 100%; max-width: 480px;">
     <input type="text" name="q" class="form-input" placeholder="Search brands (e.g. Apple, Samsung, OnePlus)..." value="<?= e($searchQuery) ?>" style="flex: 1;">
-    <button type="submit" class="secondary-btn">Search</button>
+    <button type="submit" class="admin-btn admin-btn-secondary admin-btn-sm">Search</button>
     <?php if ($searchQuery !== ''): ?>
-      <a href="phone-brands.php" class="secondary-btn">Clear</a>
+      <a href="phone-brands.php" class="admin-btn admin-btn-secondary admin-btn-sm">Clear</a>
     <?php endif; ?>
   </form>
 </div>
@@ -135,12 +135,12 @@ require_once __DIR__ . '/includes/header.php';
               </td>
               <td style="text-align: right;">
                 <div style="display: inline-flex; align-items: center; gap: 0.5rem;">
-                  <a href="phone-models.php?brand=<?= urlencode($brand) ?>" class="secondary-btn btn-sm" style="color: var(--admin-primary, #173F32);">
+                  <a href="phone-models.php?brand=<?= urlencode($brand) ?>" class="admin-btn admin-btn-secondary admin-btn-sm" style="color: var(--admin-primary);">
                     <span>Manage Models</span>
                   </a>
 
                   <!-- Rename Form Trigger -->
-                  <button type="button" class="secondary-btn btn-sm" onclick="promptRename('<?= addslashes(e($brand)) ?>')">
+                  <button type="button" class="admin-btn admin-btn-secondary admin-btn-sm" onclick="promptRename('<?= addslashes(e($brand)) ?>')">
                     <span>Rename</span>
                   </button>
 
@@ -148,7 +148,7 @@ require_once __DIR__ . '/includes/header.php';
                     <?= admin_csrf_field() ?>
                     <input type="hidden" name="action" value="delete_brand">
                     <input type="hidden" name="brand_name" value="<?= e($brand) ?>">
-                    <button type="submit" class="secondary-btn btn-sm btn-confirm-delete" style="color: #dc2626;" data-confirm-message="Delete brand '<?= e($brand) ?>' and all its <?= $modelCount ?> models?">
+                    <button type="submit" class="admin-btn admin-btn-danger admin-btn-sm btn-confirm-delete" data-confirm-message="Delete brand '<?= e($brand) ?>' and all its <?= $modelCount ?> models?">
                       <span>Delete</span>
                     </button>
                   </form>
@@ -179,8 +179,8 @@ require_once __DIR__ . '/includes/header.php';
       </div>
 
       <div class="modal-footer">
-        <button type="button" class="secondary-btn" data-modal-close>Cancel</button>
-        <button type="submit" class="primary-btn"><span>Add Brand</span></button>
+        <button type="button" class="admin-btn admin-btn-secondary" data-modal-close>Cancel</button>
+        <button type="submit" class="admin-btn admin-btn-primary"><span>Add Brand</span></button>
       </div>
     </form>
   </div>

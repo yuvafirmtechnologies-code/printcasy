@@ -1,0 +1,15 @@
+# PRINTCASY - Assets Security Policy
+# Deny directory browsing and prevent execution of scripts in product images directory
+Options -Indexes -ExecCGI
+
+<IfModule mod_authz_core.c>
+    <FilesMatch "\.(php|phtml|phar|pl|py|cgi|asp|js|sh|bat|cmd)$">
+        Require all denied
+    </FilesMatch>
+</IfModule>
+<IfModule !mod_authz_core.c>
+    <FilesMatch "\.(php|phtml|phar|pl|py|cgi|asp|js|sh|bat|cmd)$">
+        Order allow,deny
+        Deny from all
+    </FilesMatch>
+</IfModule>

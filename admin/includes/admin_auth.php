@@ -57,6 +57,43 @@ function require_admin_login(): void {
 }
 
 /**
+ * Check whether the currently authenticated admin holds one of the allowed roles.
+ * Always verifies fresh role & active status from the database.
+ *
+ * @param string[] $allowedRoles
+ * @return bool
+ */
+function has_admin_role(array $allowedRoles): bool {
+    $admin = get_current_admin();
+    if (!$admin || ($admin['status'] ?? '') !== 'active') {
+        return false;
+    }
+    return in_array((string) ($admin['role'] ?? ''), $allowedRoles, true);
+}
+
+/**
+ * Enforce role-based access control on sensitive admin pages and actions.
+ * Fails closed with HTTP 403 for POST requests or redirects GET requests to dashboard.
+ *
+ * @param string[] $allowedRoles
+ * @return void
+ */
+function require_admin_role(array $allowedRoles): void {
+    require_admin_login();
+    if (!has_admin_role($allowedRoles)) {
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            http_response_code(403);
+            header('Content-Type: text/plain; charset=utf-8');
+            echo '403 Forbidden: Insufficient role permissions.';
+            exit;
+        }
+        set_admin_flash('error', 'Access denied: Your role does not have permission to access that section.');
+        header('Location: dashboard.php');
+        exit;
+    }
+}
+
+/**
  * Get active administrator details from memory or database.
  *
  * @return array|null

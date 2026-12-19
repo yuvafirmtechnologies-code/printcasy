@@ -9,6 +9,7 @@
 
 require_once dirname(__DIR__) . '/config/config.php';
 require_once dirname(__DIR__) . '/config/database.php';
+require_once __DIR__ . '/site_settings.php';
 
 // =========================================================================
 // 1. OUTPUT ESCAPING & SANITIZATION
@@ -433,52 +434,92 @@ function clear_selected_phone(): void {
 }
 
 // =========================================================================
-// 5b. MODEL-WISE BACK-COVER TYPE COMPATIBILITY (C1..C4)
+// 5b. MODEL-WISE BACK-COVER TYPE COMPATIBILITY (Dynamic DB-Driven)
 // =========================================================================
 
-const COVER_TYPE_MAP = [
-    'C1' => [
-        'code'        => 'C1',
-        'product_id'  => 1,
-        'name'        => 'Solid Case',
-        'slug'        => 'cover-1',
-        'description' => 'A simple solid-colour phone case.'
-    ],
-    'C2' => [
-        'code'        => 'C2',
-        'product_id'  => 2,
-        'name'        => 'Gel Cover',
-        'slug'        => 'cover-2',
-        'description' => 'A transparent or gel-style phone cover.'
-    ],
-    'C3' => [
-        'code'        => 'C3',
-        'product_id'  => 3,
-        'name'        => 'Metal Cover',
-        'slug'        => 'cover-3',
-        'description' => 'A printed image attached to a black phone case.'
-    ],
-    'C4' => [
-        'code'        => 'C4',
-        'product_id'  => 4,
-        'name'        => 'Magic Cover',
-        'slug'        => 'cover-4',
-        'description' => 'A special cover with two images, showing a left/right tilt effect.'
-    ]
-];
+/**
+ * Fetch all cover types dynamically from the `products` table.
+ * Cover type codes follow the convention 'C' . product_id (preserving C1..C4).
+ *
+ * @param bool $activeOnly When true, returns only products with status = 'active'.
+ * @return array<string, array>
+ */
+function get_all_cover_types(bool $activeOnly = false): array {
+    static $cache = [];
+    $cacheKey = $activeOnly ? 'active' : 'all';
+    if (isset($cache[$cacheKey])) {
+        return $cache[$cacheKey];
+    }
 
-function get_all_cover_types(): array {
-    return COVER_TYPE_MAP;
+    try {
+        $pdo = getDB();
+        $sql = "
+            SELECT 
+                p.id,
+                p.product_name,
+                p.slug,
+                p.description,
+                p.regular_price,
+                p.sale_price,
+                p.price,
+                p.status,
+                p.video_path,
+                COALESCE(pi.image_path, 'assets/images/products/cover-1-front.svg') AS primary_image
+            FROM `products` p
+            LEFT JOIN `product_images` pi ON p.id = pi.product_id AND pi.is_primary = 1
+        ";
+        if ($activeOnly) {
+            $sql .= " WHERE p.status = 'active' ";
+        }
+        $sql .= " ORDER BY p.display_order ASC, p.id ASC ";
+
+        $rows = $pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+        $map = [];
+        foreach ($rows as $row) {
+            $pid = (int) $row['id'];
+            $code = 'C' . $pid;
+            $map[$code] = [
+                'code'          => $code,
+                'product_id'    => $pid,
+                'name'          => (string) $row['product_name'],
+                'slug'          => (string) $row['slug'],
+                'description'   => (string) ($row['description'] ?? ''),
+                'price'         => (float) $row['price'],
+                'regular_price' => (float) $row['regular_price'],
+                'sale_price'    => $row['sale_price'] !== null ? (float) $row['sale_price'] : null,
+                'status'        => (string) $row['status'],
+                'video_path'    => $row['video_path'] ?? null,
+                'primary_image' => (string) $row['primary_image'],
+            ];
+        }
+        $cache[$cacheKey] = $map;
+        return $map;
+    } catch (Throwable $e) {
+        error_log("get_all_cover_types error: " . $e->getMessage());
+        return [];
+    }
 }
 
-function get_cover_type_by_code(string $code): ?array {
+function get_cover_type_by_code(string $code, bool $activeOnly = false): ?array {
     $code = strtoupper(trim($code));
-    return COVER_TYPE_MAP[$code] ?? null;
+    if ($code === '') {
+        return null;
+    }
+    $all = get_all_cover_types($activeOnly);
+    return $all[$code] ?? null;
 }
 
-function get_cover_type_by_product_id(int $productId): ?array {
-    foreach (COVER_TYPE_MAP as $ct) {
-        if ($ct['product_id'] === $productId) {
+function get_cover_type_by_product_id(int $productId, bool $activeOnly = false): ?array {
+    if ($productId <= 0) {
+        return null;
+    }
+    $all = get_all_cover_types($activeOnly);
+    $code = 'C' . $productId;
+    if (isset($all[$code])) {
+        return $all[$code];
+    }
+    foreach ($all as $ct) {
+        if ((int) $ct['product_id'] === $productId) {
             return $ct;
         }
     }
@@ -541,13 +582,17 @@ function get_model_compatible_cover_types(int $modelId): array {
                 p.sale_price,
                 p.description,
                 p.specifications,
+                p.status,
+                p.stock_status,
+                p.stock_qty,
+                p.video_path,
                 COALESCE(pi.image_path, 'assets/images/products/cover-1-front.svg') AS primary_image,
                 COALESCE(pi.alt_text, p.product_name) AS primary_alt
             FROM `model_cover_compatibility` mcc
             JOIN `products` p ON mcc.product_id = p.id
             LEFT JOIN `product_images` pi ON p.id = pi.product_id AND pi.is_primary = 1
             WHERE mcc.model_id = :mid AND p.status = 'active'
-            ORDER BY mcc.cover_type_code ASC
+            ORDER BY p.display_order ASC, p.id ASC
         ");
         $stmt->execute([':mid' => $modelId]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -612,6 +657,8 @@ function get_customize_compatible_covers(string $brand, string $model): array {
             'tilt_image'    => $tiltImage,
             'price'         => $sale,
             'regular_price' => $reg,
+            'stock_status'  => (string) ($row['stock_status'] ?? 'in_stock'),
+            'stock_qty'     => (int) ($row['stock_qty'] ?? 100),
         ];
     }
     return $result;
@@ -642,7 +689,7 @@ function set_model_cover_compatibility(int $modelId, array $coverTypeCodes): boo
             return false;
         }
 
-        $validMap = COVER_TYPE_MAP;
+        $validMap = get_all_cover_types(true);
         $cleanCodes = [];
         foreach ($coverTypeCodes as $code) {
             $code = strtoupper(trim((string) $code));
@@ -651,8 +698,8 @@ function set_model_cover_compatibility(int $modelId, array $coverTypeCodes): boo
             }
         }
 
-        // Validate product IDs exist in products table
-        $prodCheck = $pdo->prepare("SELECT 1 FROM `products` WHERE `id` = :pid LIMIT 1");
+        // Validate product IDs exist and are active in products table
+        $prodCheck = $pdo->prepare("SELECT 1 FROM `products` WHERE `id` = :pid AND `status` = 'active' LIMIT 1");
         $verifiedCodes = [];
         foreach ($cleanCodes as $code) {
             $pid = (int) $validMap[$code]['product_id'];
@@ -678,6 +725,8 @@ function set_model_cover_compatibility(int $modelId, array $coverTypeCodes): boo
                 ]);
             }
         }
+        $pdo->prepare("UPDATE `phone_models` SET `compatibility_configured` = 1 WHERE `id` = :mid")
+            ->execute([':mid' => $modelId]);
         $pdo->commit();
         return true;
     } catch (Throwable $e) {
@@ -1305,7 +1354,7 @@ function get_cart_items(?string $overrideSessionId = null): array {
             $ctInfo = get_cover_type_by_code($coverTypeCode);
             $row['cover_type'] = $coverTypeCode;
             $row['cover_type_name'] = $ctInfo['name'] ?? $row['product_name'];
-            $row['cover_type_label'] = $coverTypeCode . ' – ' . $row['cover_type_name'];
+            $row['cover_type_label'] = $row['cover_type_name'];
 
             $items[] = $row;
         }
@@ -1397,12 +1446,15 @@ function add_item_to_cart(int $productId, string $brand, string $model, ?array $
     $pdo->beginTransaction();
 
     try {
-        // 1. Verify product exists and is active
-        $prodStmt = $pdo->prepare("SELECT id, product_name, price FROM `products` WHERE `id` = :id AND `status` = 'active'");
+        // 1. Verify product exists, is active, and is in stock
+        $prodStmt = $pdo->prepare("SELECT id, product_name, price, stock_status, stock_qty FROM `products` WHERE `id` = :id AND `status` = 'active'");
         $prodStmt->execute([':id' => $productId]);
         $product = $prodStmt->fetch(PDO::FETCH_ASSOC);
         if (!$product) {
             throw new RuntimeException("The selected cover product is currently unavailable.");
+        }
+        if (($product['stock_status'] ?? 'in_stock') === 'out_of_stock' || (int) ($product['stock_qty'] ?? 1) <= 0) {
+            throw new RuntimeException("The selected cover product is currently out of stock.");
         }
 
         // Server-side model-wise compatibility check
@@ -1654,7 +1706,58 @@ if (!function_exists('get_store_setting')) {
  *
  * @return array Array with keys: 'subtotal', 'shipping_charge', 'total_amount', 'item_count', 'formatted_*'
  */
-function get_cart_totals(?string $overrideSessionId = null): array {
+/**
+ * Validate a coupon code server-side against the `coupons` table.
+ *
+ * @return array{valid: bool, code: string, discount: float, error: ?string}
+ */
+function validate_coupon_code(string $code, float $subtotal): array {
+    $cleanCode = strtoupper(trim($code));
+    if ($cleanCode === '') {
+        return ['valid' => false, 'code' => '', 'discount' => 0.0, 'error' => 'Please enter a coupon code.'];
+    }
+    if (function_exists('is_feature_enabled') && !is_feature_enabled('feature_coupons', true)) {
+        return ['valid' => false, 'code' => $cleanCode, 'discount' => 0.0, 'error' => 'Coupons are currently disabled.'];
+    }
+
+    try {
+        $pdo = getDB();
+        $stmt = $pdo->prepare("SELECT * FROM `coupons` WHERE `code` = :c AND `status` = 'active' LIMIT 1");
+        $stmt->execute([':c' => $cleanCode]);
+        $c = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$c) {
+            return ['valid' => false, 'code' => $cleanCode, 'discount' => 0.0, 'error' => 'Invalid or inactive coupon code.'];
+        }
+        if (!empty($c['expires_at']) && strtotime((string) $c['expires_at']) < time()) {
+            return ['valid' => false, 'code' => $cleanCode, 'discount' => 0.0, 'error' => 'This coupon has expired.'];
+        }
+        if ($c['usage_limit'] !== null && (int) $c['used_count'] >= (int) $c['usage_limit']) {
+            return ['valid' => false, 'code' => $cleanCode, 'discount' => 0.0, 'error' => 'This coupon has reached its usage limit.'];
+        }
+        $minOrder = (float) ($c['min_order_amount'] ?? 0);
+        if ($subtotal < $minOrder) {
+            return ['valid' => false, 'code' => $cleanCode, 'discount' => 0.0, 'error' => 'Minimum order of ' . format_inr_price($minOrder) . ' required for this coupon.'];
+        }
+
+        $val = (float) $c['discount_value'];
+        if (($c['discount_type'] ?? 'percent') === 'flat') {
+            $discount = $val;
+        } else {
+            $discount = round($subtotal * ($val / 100), 2);
+        }
+        if ($c['max_discount_amount'] !== null && (float) $c['max_discount_amount'] > 0) {
+            $discount = min($discount, (float) $c['max_discount_amount']);
+        }
+        $discount = round(min($discount, $subtotal), 2);
+
+        return ['valid' => true, 'code' => $cleanCode, 'discount' => $discount, 'error' => null];
+    } catch (Throwable $e) {
+        error_log("validate_coupon_code error: " . $e->getMessage());
+        return ['valid' => false, 'code' => $cleanCode, 'discount' => 0.0, 'error' => 'Could not validate coupon.'];
+    }
+}
+
+function get_cart_totals(?string $overrideSessionId = null, string $paymentOption = 'full_prepaid'): array {
     $items = get_cart_items($overrideSessionId);
     $subtotal = 0.0;
     $count = 0;
@@ -1676,15 +1779,38 @@ function get_cart_totals(?string $overrideSessionId = null): array {
     if ($dbFlat !== '') {
         $flatCharge = (float) $dbFlat;
     }
-    $shippingCharge = 0.0;
+    $baseShipping = 0.0;
     if ($subtotal > 0 && $subtotal < $freeShippingThreshold) {
-        $shippingCharge = $flatCharge;
+        $baseShipping = $flatCharge;
     }
 
-    $totalAmount = $subtotal + $shippingCharge;
+    $codFee = 0.0;
+    if ($subtotal > 0 && $paymentOption === 'partial_cod_25') {
+        $codFee = function_exists('site_setting') ? max(0.0, (float) site_setting('shipping_cod_fee', '0.00')) : 0.0;
+    }
+    $shippingCharge = round($baseShipping + $codFee, 2);
+
+    // Apply active coupon if enabled and valid
+    $couponCode = null;
+    $discountAmount = 0.0;
+    if ($subtotal > 0 && !empty($_SESSION['applied_coupon_code']) && (!function_exists('is_feature_enabled') || is_feature_enabled('feature_coupons', true))) {
+        $cRes = validate_coupon_code((string) $_SESSION['applied_coupon_code'], $subtotal);
+        if ($cRes['valid']) {
+            $couponCode = $cRes['code'];
+            $discountAmount = $cRes['discount'];
+        } else {
+            unset($_SESSION['applied_coupon_code']);
+        }
+    }
+
+    $totalAmount = max(0.0, round($subtotal - $discountAmount + $shippingCharge, 2));
 
     return [
         'subtotal'                  => $subtotal,
+        'coupon_code'               => $couponCode,
+        'discount_amount'           => $discountAmount,
+        'base_shipping_charge'      => $baseShipping,
+        'cod_fee'                   => $codFee,
         'shipping_charge'           => $shippingCharge,
         'total_amount'              => $totalAmount,
         'item_count'                => $count,
@@ -1692,6 +1818,8 @@ function get_cart_totals(?string $overrideSessionId = null): array {
         'free_shipping_threshold'   => $freeShippingThreshold,
         'amount_needed_for_free'    => max(0.0, $freeShippingThreshold - $subtotal),
         'formatted_subtotal'        => format_inr_price($subtotal),
+        'formatted_discount'        => format_inr_price($discountAmount),
+        'formatted_cod_fee'         => format_inr_price($codFee),
         'formatted_shipping'        => $shippingCharge > 0 ? format_inr_price($shippingCharge) : 'FREE',
         'formatted_total'           => format_inr_price($totalAmount),
     ];
@@ -1845,15 +1973,55 @@ function generate_order_number(): string {
  * @return array Created order record with 'order_id', 'order_number', 'total_amount', etc.
  * @throws RuntimeException
  */
+/**
+ * Calculate authoritative split payment amounts server-side.
+ * Ensures online_amount + cod_balance === total_amount to the exact paisa.
+ *
+ * @param float $totalAmount
+ * @param string $paymentOption 'full_prepaid' or 'partial_cod_25'
+ * @return array{payment_option: string, total_amount: float, online_amount: float, cod_balance: float}
+ */
+function calculate_split_payment(float $totalAmount, string $paymentOption = 'full_prepaid'): array {
+    $option = ($paymentOption === 'partial_cod_25') ? 'partial_cod_25' : 'full_prepaid';
+    $totalPaise = (int) round(max(0.0, $totalAmount) * 100);
+    $advPct = function_exists('site_setting') ? (float) site_setting('partial_cod_advance_pct', '25') : 25.0;
+    $advPct = max(1.0, min(99.0, $advPct));
+    $minAdvPaise = function_exists('site_setting') ? (int) round(max(0.0, (float) site_setting('partial_cod_min_advance', '0.00')) * 100) : 0;
+
+    if ($option === 'partial_cod_25') {
+        $onlinePaise = (int) round($totalPaise * ($advPct / 100.0));
+        if ($minAdvPaise > 0 && $onlinePaise < $minAdvPaise) {
+            $onlinePaise = min($totalPaise, $minAdvPaise);
+        }
+        $codPaise = $totalPaise - $onlinePaise;
+    } else {
+        $onlinePaise = $totalPaise;
+        $codPaise = 0;
+    }
+
+    return [
+        'payment_option' => $option,
+        'advance_pct'    => (int) round($advPct),
+        'balance_pct'    => (int) round(100 - $advPct),
+        'total_amount'   => $totalPaise / 100.0,
+        'online_amount'  => $onlinePaise / 100.0,
+        'cod_balance'    => $codPaise / 100.0,
+    ];
+}
+
 function create_pending_order(
     array $customerData,
     array $deliveryData,
     array $cartTotals,
-    array $cartItems
+    array $cartItems,
+    string $paymentOption = 'full_prepaid'
 ): array {
     if (empty($cartItems)) {
         throw new RuntimeException('Cannot place an order with an empty cart.');
     }
+
+    $split = calculate_split_payment((float) $cartTotals['total_amount'], $paymentOption);
+    $deliveryPayStatus = ($split['payment_option'] === 'partial_cod_25') ? 'cod_pending' : 'not_applicable';
 
     $pdo = getDB();
     $pdo->beginTransaction();
@@ -1876,31 +2044,41 @@ function create_pending_order(
         $orderStmt = $pdo->prepare("
             INSERT INTO `orders` (
                 `order_number`, `customer_id`, `customer_name`, `phone`, `email`,
-                `delivery_address`, `subtotal`, `shipping_charge`, `total_amount`,
+                `delivery_address`, `subtotal`, `shipping_charge`, `coupon_code`, `discount_amount`, `total_amount`,
+                `payment_option`, `advance_paid`, `cod_balance`, `delivery_payment_status`,
                 `payment_status`, `order_status`
             ) VALUES (
                 :order_number, :customer_id, :name, :phone, :email,
-                :address, :subtotal, :shipping, :total,
+                :address, :subtotal, :shipping, :coupon_code, :discount_amount, :total,
+                :payment_option, 0.00, :cod_balance, :delivery_pay_status,
                 'pending', 'pending'
             )
         ");
 
         $orderStmt->execute([
-            ':order_number' => $orderNumber,
-            ':customer_id'  => $customerId ? (int) $customerId : null,
-            ':name'         => sanitize_text($customerData['name']),
-            ':phone'        => normalize_indian_phone($customerData['phone']),
-            ':email'        => trim(strtolower($customerData['email'])),
-            ':address'      => $fullAddress,
-            ':subtotal'     => $cartTotals['subtotal'],
-            ':shipping'     => $cartTotals['shipping_charge'],
-            ':total'        => $cartTotals['total_amount']
+            ':order_number'        => $orderNumber,
+            ':customer_id'         => $customerId ? (int) $customerId : null,
+            ':name'                => sanitize_text($customerData['name']),
+            ':phone'               => normalize_indian_phone($customerData['phone']),
+            ':email'               => trim(strtolower($customerData['email'])),
+            ':address'             => $fullAddress,
+            ':subtotal'            => $cartTotals['subtotal'],
+            ':shipping'            => $cartTotals['shipping_charge'],
+            ':coupon_code'         => $cartTotals['coupon_code'] ?? null,
+            ':discount_amount'     => $cartTotals['discount_amount'] ?? 0.00,
+            ':total'               => $split['total_amount'],
+            ':payment_option'      => $split['payment_option'],
+            ':cod_balance'         => $split['cod_balance'],
+            ':delivery_pay_status' => $deliveryPayStatus,
         ]);
 
         $orderId = (int) $pdo->lastInsertId();
 
-        // Validate compatibility for all cart items before finalizing order
+        // Validate active status and compatibility for all cart items before finalizing order
         foreach ($cartItems as $item) {
+            if (($item['product_status'] ?? 'active') !== 'active') {
+                throw new RuntimeException("Cover '{$item['product_name']}' is currently unavailable. Please remove or replace it in your cart.");
+            }
             if (!is_cover_type_compatible($item['phone_brand'], $item['phone_model'], (int) $item['product_id'])) {
                 throw new RuntimeException("Cover '{$item['product_name']}' is not compatible with '{$item['phone_brand']} {$item['phone_model']}'. Please update your cart.");
             }
@@ -1956,7 +2134,12 @@ function create_pending_order(
             'delivery_address'=> $fullAddress,
             'subtotal'        => $cartTotals['subtotal'],
             'shipping_charge' => $cartTotals['shipping_charge'],
-            'total_amount'    => $cartTotals['total_amount']
+            'total_amount'    => $split['total_amount'],
+            'payment_option'  => $split['payment_option'],
+            'advance_pct'     => $split['advance_pct'],
+            'balance_pct'     => $split['balance_pct'],
+            'online_amount'   => $split['online_amount'],
+            'cod_balance'     => $split['cod_balance'],
         ];
     } catch (Throwable $e) {
         $pdo->rollBack();
@@ -2039,15 +2222,39 @@ function update_order_payment_success(
             ':order_id' => $orderId
         ]);
 
-        // 2. Update orders table
+        // 2. Update orders table (respecting full_prepaid vs partial_cod_25)
+        $ordFetch = $pdo->prepare("SELECT `total_amount`, `payment_option`, `coupon_code` FROM `orders` WHERE `id` = :order_id LIMIT 1");
+        $ordFetch->execute([':order_id' => $orderId]);
+        $ordRow = $ordFetch->fetch(PDO::FETCH_ASSOC);
+        $ordTotal = $ordRow ? (float) $ordRow['total_amount'] : 0.00;
+        $ordOpt = $ordRow['payment_option'] ?? 'full_prepaid';
+        $split = calculate_split_payment($ordTotal, $ordOpt);
+
+        if (!empty($ordRow['coupon_code'])) {
+            $pdo->prepare("UPDATE `coupons` SET `used_count` = `used_count` + 1 WHERE `code` = :c")
+                ->execute([':c' => $ordRow['coupon_code']]);
+        }
+
+        $newPaymentStatus = ($split['payment_option'] === 'partial_cod_25') ? 'partially_paid' : 'paid';
+        $newDeliveryStatus = ($split['payment_option'] === 'partial_cod_25') ? 'cod_pending' : 'not_applicable';
+
         $orderStmt = $pdo->prepare("
             UPDATE `orders`
-            SET `payment_status` = 'paid',
-                `order_status`   = 'processing',
-                `updated_at`     = CURRENT_TIMESTAMP
+            SET `payment_status`          = :pay_status,
+                `advance_paid`            = :adv_paid,
+                `cod_balance`             = :cod_bal,
+                `delivery_payment_status` = :deliv_status,
+                `order_status`            = 'processing',
+                `updated_at`              = CURRENT_TIMESTAMP
             WHERE `id` = :order_id
         ");
-        $orderStmt->execute([':order_id' => $orderId]);
+        $orderStmt->execute([
+            ':pay_status'   => $newPaymentStatus,
+            ':adv_paid'     => $split['online_amount'],
+            ':cod_bal'      => $split['cod_balance'],
+            ':deliv_status' => $newDeliveryStatus,
+            ':order_id'     => $orderId,
+        ]);
 
         // 3. Clear cart items for this customer session safely
         // First disconnect cart_item_id on custom_designs belonging to this order's items
@@ -2244,7 +2451,7 @@ function get_order_items(int $orderId): array {
             $ctInfo = $coverTypeCode ? get_cover_type_by_code($coverTypeCode) : null;
             $row['cover_type'] = $coverTypeCode;
             $row['cover_type_name'] = $ctInfo['name'] ?? $row['product_name_snapshot'];
-            $row['cover_type_label'] = $coverTypeCode ? ($coverTypeCode . ' – ' . $row['cover_type_name']) : '';
+            $row['cover_type_label'] = $coverTypeCode ? $row['cover_type_name'] : '';
 
             $items[] = $row;
         }
@@ -2341,6 +2548,18 @@ function customer_login(string $identity, string $password): array|false {
             return false;
         }
 
+        // Regenerate session ID to prevent session fixation while preserving guest cart items
+        if (session_status() === PHP_SESSION_ACTIVE && !headers_sent()) {
+            $oldSid = session_id();
+            if (@session_regenerate_id(true)) {
+                $newSid = session_id();
+                if ($oldSid !== '' && $newSid !== '' && $oldSid !== $newSid) {
+                    $pdo->prepare("UPDATE `cart_items` SET `session_id` = :new_sid WHERE `session_id` = :old_sid")
+                        ->execute([':new_sid' => $newSid, ':old_sid' => $oldSid]);
+                }
+            }
+        }
+
         // Set session
         $_SESSION['customer_id'] = (int) $customer['id'];
         $_SESSION['customer_name'] = $customer['full_name'];
@@ -2406,6 +2625,18 @@ function customer_register(string $fullName, string $email, string $phone, strin
         ]);
 
         $newId = (int) $pdo->lastInsertId();
+
+        // Regenerate session ID on privilege/authentication state change while preserving guest cart
+        if (session_status() === PHP_SESSION_ACTIVE && !headers_sent()) {
+            $oldSid = session_id();
+            if (@session_regenerate_id(true)) {
+                $newSid = session_id();
+                if ($oldSid !== '' && $newSid !== '' && $oldSid !== $newSid) {
+                    $pdo->prepare("UPDATE `cart_items` SET `session_id` = :new_sid WHERE `session_id` = :old_sid")
+                        ->execute([':new_sid' => $newSid, ':old_sid' => $oldSid]);
+                }
+            }
+        }
 
         // Auto login
         $_SESSION['customer_id'] = $newId;

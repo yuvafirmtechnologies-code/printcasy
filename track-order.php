@@ -28,32 +28,46 @@ $searched = false;
 
 if ($orderNumberInput !== '') {
     $searched = true;
-    $foundOrder = get_order_by_number($orderNumberInput);
 
-    if (!$foundOrder) {
-        $errorMessage = "No order found matching reference '" . htmlspecialchars($orderNumberInput, ENT_QUOTES, 'UTF-8') . "'. Please check the number.";
+    // Session-based rate limiting for order tracking lookups (max 10 failed attempts per 15 minutes)
+    $now = time();
+    $attempts = array_values(array_filter(
+        (array) ($_SESSION['_track_failed_attempts'] ?? []),
+        static fn($ts): bool => is_int($ts) && ($now - $ts) < 900
+    ));
+    $_SESSION['_track_failed_attempts'] = $attempts;
+
+    if (count($attempts) >= 10) {
+        $errorMessage = 'Too many tracking attempts. Please wait 15 minutes before trying again.';
+    } elseif ($verificationInput === '') {
+        $errorMessage = 'Please enter both your Order Number and the mobile number or email used at checkout.';
     } else {
-        // If verification phone or email is provided, verify it matches
-        if ($verificationInput !== '') {
-            $cleanInput = strtolower(trim($verificationInput));
-            $orderPhone = preg_replace('/[^0-9]/', '', (string) $foundOrder['phone']);
-            $inputPhone = preg_replace('/[^0-9]/', '', $cleanInput);
-            $orderEmail = strtolower(trim((string) $foundOrder['email']));
-
-            $phoneMatch = ($inputPhone !== '' && (str_ends_with($orderPhone, $inputPhone) || str_ends_with($inputPhone, $orderPhone)));
-            $emailMatch = ($orderEmail !== '' && $orderEmail === $cleanInput);
-
-            if (!$phoneMatch && !$emailMatch) {
-                $errorMessage = "The phone number or email does not match this order. Please verify your details.";
-                $foundOrder = null;
-            }
-        }
+        $foundOrder = get_order_by_number($orderNumberInput);
+        $verified = false;
 
         if ($foundOrder) {
+            $cleanInput = strtolower(trim($verificationInput));
+            $orderPhone = preg_replace('/[^0-9]/', '', (string) ($foundOrder['phone'] ?? ''));
+            $inputPhone = preg_replace('/[^0-9]/', '', $cleanInput);
+            $orderEmail = strtolower(trim((string) ($foundOrder['email'] ?? '')));
+
+            // Require at least 10 digits for phone suffix matching so short inputs cannot bypass verification
+            $phoneMatch = (strlen($inputPhone) >= 10 && strlen($orderPhone) >= 10 &&
+                (substr($orderPhone, -10) === substr($inputPhone, -10)));
+            $emailMatch = ($orderEmail !== '' && hash_equals($orderEmail, $cleanInput));
+
+            $verified = ($phoneMatch || $emailMatch);
+        }
+
+        if (!$verified) {
+            $_SESSION['_track_failed_attempts'][] = $now;
+            $errorMessage = 'We could not find an order matching those details. Please check your Order Number and mobile number or email.';
+        } else {
+            $_SESSION['_track_failed_attempts'] = [];
             $order = $foundOrder;
             $orderId = (int) $order['id'];
 
-            // Authorize customer session to view this order and its photos
+            // Authorize customer session to view this order and its photos only after verification
             if (!isset($_SESSION['authorized_orders']) || !is_array($_SESSION['authorized_orders'])) {
                 $_SESSION['authorized_orders'] = [];
             }
@@ -91,7 +105,7 @@ include __DIR__ . '/includes/header.php';
       <!-- Breadcrumbs -->
       <nav class="breadcrumb-nav" aria-label="Breadcrumb">
         <ol class="breadcrumb-list">
-          <li class="breadcrumb-item"><a href="index.php">Home</a></li>
+          <li class="breadcrumb-item"><a href="shop.php">Home</a></li>
           <li class="breadcrumb-separator">/</li>
           <li class="breadcrumb-item active" aria-current="page">Track Order</li>
         </ol>
@@ -125,7 +139,7 @@ include __DIR__ . '/includes/header.php';
 
           <div class="form-group">
             <label for="track_verify" class="form-label">
-              Mobile Number or Email <span class="label-optional">(Recommended for security)</span>
+              Mobile Number or Email <span class="required-star">*</span>
             </label>
             <input 
               type="text" 
@@ -134,6 +148,7 @@ include __DIR__ . '/includes/header.php';
               class="form-input" 
               placeholder="10-digit phone or email used at checkout" 
               value="<?= e($verificationInput) ?>"
+              required
               autocomplete="tel"
             >
           </div>
@@ -323,7 +338,7 @@ include __DIR__ . '/includes/header.php';
 
           <!-- Actions -->
           <div class="track-actions-row">
-            <a href="index.php#catalog" class="secondary-btn">
+            <a href="shop.php#catalog" class="secondary-btn">
               <span>← Order Another Custom Cover</span>
             </a>
           </div>

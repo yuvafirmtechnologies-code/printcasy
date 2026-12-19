@@ -8,7 +8,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/admin_auth.php';
-require_admin_login();
+require_admin_role(['super_admin', 'admin', 'order_manager', 'customer_support']);
 
 $pdo = getDB();
 
@@ -68,7 +68,7 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
     $rows = $exportStmt->fetchAll(PDO::FETCH_ASSOC);
 
     header('Content-Type: text/csv; charset=utf-8');
-    header('Content-Disposition: attachment; filename="covercraft_orders_' . date('Ymd_His') . '.csv"');
+    header('Content-Disposition: attachment; filename="printcasy_orders_' . date('Ymd_His') . '.csv"');
 
     $out = fopen('php://output', 'w');
     fputcsv($out, [
@@ -164,7 +164,7 @@ unset($filterParams['page'], $filterParams['export']);
 $queryString = http_build_query($filterParams);
 $pageUrlPrefix = "orders.php?" . ($queryString ? $queryString . '&' : '') . "page=";
 
-$pageTitle = 'Orders Management — CoverCraft Admin';
+$pageTitle = 'Orders Management — PRINTCASY Admin';
 require_once __DIR__ . '/includes/header.php';
 ?>
 
@@ -174,7 +174,7 @@ require_once __DIR__ . '/includes/header.php';
     <p>Search, inspect, and fulfill customized phone cover orders.</p>
   </div>
   <div class="page-header-actions">
-    <a href="orders.php?export=csv<?= $queryString ? '&' . e($queryString) : '' ?>" class="secondary-btn">
+    <a href="orders.php?export=csv<?= $queryString ? '&' . e($queryString) : '' ?>" class="admin-btn admin-btn-secondary">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
       <span>Export CSV</span>
     </a>
@@ -184,10 +184,10 @@ require_once __DIR__ . '/includes/header.php';
 <!-- Search & Multi-Filter Bar -->
 <div class="filter-bar">
   <form method="GET" action="orders.php" style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; width: 100%;">
-    <input type="text" name="q" class="form-input" placeholder="Search order #, customer, phone, email..." value="<?= e($search) ?>" style="flex: 1; min-width: 220px;">
+    <input type="text" name="q" class="admin-input" placeholder="Search order #, customer, phone, email..." value="<?= e($search) ?>" style="flex: 1 1 200px; min-width: 0;">
 
     <div class="filter-group">
-      <label for="payment_status" style="font-size: 0.75rem; font-weight: 700; color: var(--admin-text-muted);">Payment:</label>
+      <label for="payment_status" class="admin-label">Payment:</label>
       <select id="payment_status" name="payment_status" class="filter-select">
         <option value="all" <?= ($payStatus === 'all') ? 'selected' : '' ?>>All Payments</option>
         <option value="paid" <?= ($payStatus === 'paid') ? 'selected' : '' ?>>Paid</option>
@@ -198,7 +198,7 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 
     <div class="filter-group">
-      <label for="order_status" style="font-size: 0.75rem; font-weight: 700; color: var(--admin-text-muted);">Status:</label>
+      <label for="order_status" class="admin-label">Status:</label>
       <select id="order_status" name="order_status" class="filter-select">
         <option value="all" <?= ($ordStatus === 'all') ? 'selected' : '' ?>>All Statuses</option>
         <option value="pending" <?= ($ordStatus === 'pending') ? 'selected' : '' ?>>Pending</option>
@@ -211,18 +211,18 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 
     <div class="filter-group">
-      <label for="from_date" style="font-size: 0.75rem; font-weight: 700; color: var(--admin-text-muted);">From:</label>
+      <label for="from_date" class="admin-label">From:</label>
       <input type="date" id="from_date" name="from_date" class="filter-input" value="<?= e($fromDate) ?>">
     </div>
 
     <div class="filter-group">
-      <label for="to_date" style="font-size: 0.75rem; font-weight: 700; color: var(--admin-text-muted);">To:</label>
+      <label for="to_date" class="admin-label">To:</label>
       <input type="date" id="to_date" name="to_date" class="filter-input" value="<?= e($toDate) ?>">
     </div>
 
-    <button type="submit" class="primary-btn btn-sm" style="padding: 0.5rem 0.85rem;">Apply</button>
+    <button type="submit" class="admin-btn admin-btn-primary admin-btn-sm">Apply</button>
     <?php if ($search !== '' || $payStatus !== 'all' || $ordStatus !== 'all' || $fromDate !== '' || $toDate !== ''): ?>
-      <a href="orders.php" class="secondary-btn btn-sm" style="padding: 0.5rem 0.85rem;">Reset</a>
+      <a href="orders.php" class="admin-btn admin-btn-secondary admin-btn-sm">Reset</a>
     <?php endif; ?>
   </form>
 </div>

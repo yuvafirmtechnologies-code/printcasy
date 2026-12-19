@@ -45,7 +45,28 @@ class RazorpayService {
      * @return bool
      */
     public function isConfigured(): bool {
-        return !empty($this->keyId) && !empty($this->keySecret);
+        return $this->keyId !== '' && $this->keySecret !== '';
+    }
+
+    /**
+     * Return safe diagnostic configuration status without exposing any secret values.
+     *
+     * @return array<string, mixed>
+     */
+    public function getDiagnosticStatus(): array {
+        $keyPrefix = '';
+        if ($this->keyId !== '') {
+            $keyPrefix = str_starts_with($this->keyId, 'rzp_test_') ? 'rzp_test_' : (str_starts_with($this->keyId, 'rzp_live_') ? 'rzp_live_' : 'custom_prefix');
+        }
+        return [
+            'env_file_loaded'    => defined('ENV_FILE_LOADED') ? ENV_FILE_LOADED : false,
+            'key_id_present'     => $this->keyId !== '',
+            'key_id_prefix'      => $keyPrefix,
+            'key_secret_present' => $this->keySecret !== '',
+            'webhook_present'    => $this->webhookSecret !== '',
+            'mode'               => defined('RAZORPAY_MODE') ? RAZORPAY_MODE : 'unknown',
+            'curl_loaded'        => extension_loaded('curl'),
+        ];
     }
 
     /**
@@ -297,7 +318,11 @@ class RazorpayService {
         $responseBody = curl_exec($ch);
         $curlError = curl_error($ch);
         $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
+        if (PHP_VERSION_ID < 80000) {
+            curl_close($ch);
+        } else {
+            unset($ch);
+        }
 
         if ($responseBody === false) {
             throw new RuntimeException("Razorpay cURL network failure: {$curlError}");

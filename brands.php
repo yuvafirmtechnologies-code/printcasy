@@ -16,6 +16,7 @@ require_once __DIR__ . '/includes/functions.php';
 
 start_secure_session();
 ensure_storage_directories();
+enforce_feature_enabled('feature_brand_selection', 'Phone brand selection is currently disabled.');
 
 // Retrieve flow mode: default to 'custom' (printed preserved for future use)
 $flow = trim($_GET['flow'] ?? 'custom');

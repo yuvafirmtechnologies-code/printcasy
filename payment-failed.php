@@ -65,7 +65,7 @@ require_once __DIR__ . '/includes/header.php';
         <a href="cart.php" class="secondary-btn">
           <span>Return to Cart</span>
         </a>
-        <a href="index.php" class="secondary-btn">
+        <a href="shop.php" class="secondary-btn">
           <span>Continue Shopping</span>
         </a>
       </div>

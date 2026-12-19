@@ -15,6 +15,11 @@ header('Cache-Control: public, max-age=60');
 require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/includes/functions.php';
 
+if (!is_feature_enabled('feature_product_search', true)) {
+    echo json_encode(['status' => 'disabled', 'query' => '', 'brands' => [], 'models' => []]);
+    exit;
+}
+
 $query = trim($_GET['q'] ?? '');
 if (strlen($query) < 1) {
     echo json_encode([

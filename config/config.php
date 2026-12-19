@@ -13,44 +13,65 @@ if (defined('ROOT_PATH') === false) {
 }
 
 // -------------------------------------------------------------------------
-// Environment helper: reads from getenv(), $_ENV, or returns default
+// Environment helper: reads from getenv(), $_ENV, $_SERVER, or returns default
 // -------------------------------------------------------------------------
 if (!function_exists('env')) {
     function env(string $key, $default = null) {
         $val = getenv($key);
-        if ($val !== false) {
+        if ($val !== false && $val !== '') {
             return $val;
         }
-        if (isset($_ENV[$key])) {
+        if (isset($_ENV[$key]) && $_ENV[$key] !== '') {
             return $_ENV[$key];
+        }
+        if (isset($_SERVER[$key]) && $_SERVER[$key] !== '') {
+            return $_SERVER[$key];
         }
         return $default;
     }
 }
 
 // -------------------------------------------------------------------------
-// Load optional .env file if present (simple zero-dependency parser)
+// Load optional .env file if present (ROOT_PATH/.env or parent/.env)
 // -------------------------------------------------------------------------
-$envFile = ROOT_PATH . DIRECTORY_SEPARATOR . '.env';
-if (file_exists($envFile) && is_readable($envFile)) {
+$envCandidates = [
+    ROOT_PATH . DIRECTORY_SEPARATOR . '.env',
+    dirname(ROOT_PATH) . DIRECTORY_SEPARATOR . '.env',
+];
+$envFile = null;
+foreach ($envCandidates as $candidate) {
+    if (is_file($candidate) && is_readable($candidate)) {
+        $envFile = $candidate;
+        break;
+    }
+}
+define('ENV_FILE_LOADED', $envFile !== null);
+
+if ($envFile !== null) {
     $lines = file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-    foreach ($lines as $line) {
-        $line = trim($line);
-        if ($line === '' || str_starts_with($line, '#')) {
-            continue;
-        }
-        $parts = explode('=', $line, 2);
-        if (count($parts) === 2) {
-            $k = trim($parts[0]);
-            $v = trim($parts[1]);
-            // Remove wrapping quotes if present
-            if ((str_starts_with($v, '"') && str_ends_with($v, '"')) ||
-                (str_starts_with($v, "'") && str_ends_with($v, "'"))) {
-                $v = substr($v, 1, -1);
+    if (is_array($lines)) {
+        foreach ($lines as $line) {
+            $line = trim($line);
+            if ($line === '' || str_starts_with($line, '#')) {
+                continue;
             }
-            if (!getenv($k)) {
-                putenv("{$k}={$v}");
-                $_ENV[$k] = $v;
+            $parts = explode('=', $line, 2);
+            if (count($parts) === 2) {
+                $k = trim($parts[0]);
+                $v = trim($parts[1]);
+                // Remove wrapping quotes if present
+                if ((str_starts_with($v, '"') && str_ends_with($v, '"')) ||
+                    (str_starts_with($v, "'") && str_ends_with($v, "'"))) {
+                    $v = substr($v, 1, -1);
+                }
+                $existing = getenv($k);
+                if (($existing === false || $existing === '') && empty($_ENV[$k]) && empty($_SERVER[$k])) {
+                    if (function_exists('putenv')) {
+                        @putenv("{$k}={$v}");
+                    }
+                    $_ENV[$k] = $v;
+                    $_SERVER[$k] = $v;
+                }
             }
         }
     }
@@ -81,7 +102,7 @@ define('DB_CHARSET', 'utf8mb4');
 // -------------------------------------------------------------------------
 // Storage & Upload Settings
 // -------------------------------------------------------------------------
-define('STORAGE_PATH', ROOT_PATH . DIRECTORY_SEPARATOR . 'storage');
+define('STORAGE_PATH', dirname(ROOT_PATH) . DIRECTORY_SEPARATOR . 'printcasy_private_storage');
 define('UPLOAD_PATH', STORAGE_PATH . DIRECTORY_SEPARATOR . 'uploads');
 define('PRINT_READY_PATH', STORAGE_PATH . DIRECTORY_SEPARATOR . 'print-ready');
 define('PRODUCT_VIDEOS_PATH', ROOT_PATH . DIRECTORY_SEPARATOR . 'assets' . DIRECTORY_SEPARATOR . 'videos' . DIRECTORY_SEPARATOR . 'products');
@@ -104,10 +125,10 @@ define('ALLOWED_VIDEO_MIMES', [
 // -------------------------------------------------------------------------
 // Razorpay Payment Gateway & Shipping Configuration (Test Mode)
 // -------------------------------------------------------------------------
-define('RAZORPAY_KEY_ID', env('RAZORPAY_KEY_ID', ''));
-define('RAZORPAY_KEY_SECRET', env('RAZORPAY_KEY_SECRET', ''));
-define('RAZORPAY_WEBHOOK_SECRET', env('RAZORPAY_WEBHOOK_SECRET', ''));
-define('RAZORPAY_MODE', env('RAZORPAY_MODE', 'test')); // 'test' or 'live'
+define('RAZORPAY_KEY_ID', trim((string) env('RAZORPAY_KEY_ID', '')));
+define('RAZORPAY_KEY_SECRET', trim((string) env('RAZORPAY_KEY_SECRET', '')));
+define('RAZORPAY_WEBHOOK_SECRET', trim((string) env('RAZORPAY_WEBHOOK_SECRET', '')));
+define('RAZORPAY_MODE', trim((string) env('RAZORPAY_MODE', 'test'))); // 'test' or 'live'
 define('SHIPPING_FREE_THRESHOLD', (float) env('SHIPPING_FREE_THRESHOLD', 499.00));
 define('SHIPPING_FLAT_CHARGE', (float) env('SHIPPING_FLAT_CHARGE', 49.00));
 

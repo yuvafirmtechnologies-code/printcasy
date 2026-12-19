@@ -70,6 +70,7 @@ $blockedPrefixes = [
     '/config/',
     '/database/',
     '/data/backups/',
+    '/includes/',
     '/sql/',
     '/scratch/'
 ];
@@ -87,7 +88,7 @@ if (preg_match('#(^|/)(config|database)\.php$#i', $cleanPathLower)) {
 
 // Block sensitive file extensions
 $blockedExtensions = [
-    'env', 'example', 'sql', 'log', 'md', 'bak', 'ini', 'conf',
+    'env', 'example', 'sql', 'sqlite', 'sqlite3', 'db', 'log', 'md', 'bak', 'ini', 'conf',
     'sh', 'bat', 'cmd', 'ps1', 'exe', 'tmp', 'temp', 'git'
 ];
 
@@ -111,13 +112,15 @@ if ($docRoot === false) {
 
 $target = $docRoot . DIRECTORY_SEPARATOR . ltrim(str_replace('/', DIRECTORY_SEPARATOR, $path), DIRECTORY_SEPARATOR);
 
-// If target is a directory, look for index.php or index.html
+// If target is a directory, look for index.php (e.g. /admin/) or shop.php (root storefront)
 if (is_dir($target)) {
-    $indexPhp = rtrim($target, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'index.php';
-    if (file_exists($indexPhp)) {
-        chdir(dirname($indexPhp));
-        require $indexPhp;
-        exit;
+    foreach (['index.php', 'shop.php'] as $entryFile) {
+        $entryPath = rtrim($target, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $entryFile;
+        if (file_exists($entryPath)) {
+            chdir(dirname($entryPath));
+            require $entryPath;
+            exit;
+        }
     }
     // Prevent directory listing
     deny_access();

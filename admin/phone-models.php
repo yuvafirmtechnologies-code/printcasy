@@ -7,7 +7,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/admin_auth.php';
-require_admin_login();
+require_admin_role(['super_admin', 'admin', 'product_manager']);
 require_once __DIR__ . '/includes/catalogue_manager.php';
 
 $error = '';
@@ -19,6 +19,8 @@ $selectedBrand = trim($_GET['brand'] ?? 'Apple');
 if (!in_array($selectedBrand, $allBrands, true) && !empty($allBrands)) {
     $selectedBrand = $allBrands[0];
 }
+$activeCoverTypes = get_all_cover_types(true);
+$allCoverTypes = get_all_cover_types(false);
 
 // Handle Model Actions
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -70,6 +72,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             header("Location: phone-models.php?brand=" . urlencode($brand));
             exit;
 
+        } elseif ($action === 'bulk_compatibility') {
+            $brand = trim($_POST['brand'] ?? $selectedBrand);
+            $selectedModels = $_POST['selected_models'] ?? [];
+            $coverTypes = $_POST['cover_types'] ?? [];
+            if (!is_array($selectedModels) || empty($selectedModels)) {
+                set_admin_flash('error', 'Please select at least one phone model for bulk compatibility update.');
+            } else {
+                $updatedCount = 0;
+                foreach ($selectedModels as $mName) {
+                    $mName = trim((string) $mName);
+                    if ($mName === '') continue;
+                    $mRec = get_phone_model_record($brand, $mName);
+                    if ($mRec && set_model_cover_compatibility((int) $mRec['id'], (array) $coverTypes)) {
+                        $updatedCount++;
+                    }
+                }
+                set_admin_flash('success', "Updated cover compatibility for {$updatedCount} model(s) in {$brand}.");
+            }
+            header("Location: phone-models.php?brand=" . urlencode($brand));
+            exit;
+
         } elseif ($action === 'rename_model') {
             $brand = trim($_POST['brand'] ?? '');
             $oldName = trim($_POST['old_model_name'] ?? '');
@@ -107,28 +130,53 @@ $models = get_phone_models($selectedBrand);
 
 // Pre-fetch compatibility mappings from database in a single query
 $stmtCompat = $pdo->prepare("
-    SELECT pm.id, pm.model_name, GROUP_CONCAT(mcc.cover_type_code ORDER BY mcc.cover_type_code SEPARATOR ',') AS codes
+    SELECT pm.id, pm.model_name, pm.compatibility_configured, GROUP_CONCAT(mcc.cover_type_code ORDER BY mcc.product_id ASC, mcc.cover_type_code ASC SEPARATOR ',') AS codes
     FROM `phone_models` pm
     LEFT JOIN `model_cover_compatibility` mcc ON pm.id = mcc.model_id
     WHERE pm.brand_name = :b
-    GROUP BY pm.id, pm.model_name
+    GROUP BY pm.id, pm.model_name, pm.compatibility_configured
 ");
 $stmtCompat->execute([':b' => $selectedBrand]);
 $compatMap = [];
 $modelIdMap = [];
+$configuredMap = [];
 while ($row = $stmtCompat->fetch(PDO::FETCH_ASSOC)) {
-    $compatMap[$row['model_name']] = !empty($row['codes']) ? explode(',', $row['codes']) : [];
+    $codes = !empty($row['codes']) ? explode(',', $row['codes']) : [];
+    $compatMap[$row['model_name']] = $codes;
     $modelIdMap[$row['model_name']] = (int) $row['id'];
+    $configuredMap[$row['model_name']] = ((int) ($row['compatibility_configured'] ?? 0) === 1) || !empty($codes);
 }
 
-// Search filter
-$searchQuery = trim($_GET['q'] ?? '');
-$filteredModels = $models;
-if ($searchQuery !== '') {
-    $filteredModels = array_filter($models, function($m) use ($searchQuery) {
-        return stripos($m, $searchQuery) !== false;
-    });
+$configuredCount = 0;
+$unconfiguredCount = 0;
+foreach ($models as $m) {
+    if (!empty($configuredMap[$m])) {
+        $configuredCount++;
+    } else {
+        $unconfiguredCount++;
+    }
 }
+
+// Search & configuration status filter
+$searchQuery = trim($_GET['q'] ?? '');
+$configFilter = trim($_GET['config_status'] ?? 'all');
+if (!in_array($configFilter, ['all', 'unconfigured', 'configured'], true)) {
+    $configFilter = 'all';
+}
+
+$filteredModels = array_filter($models, function($m) use ($searchQuery, $configFilter, $configuredMap) {
+    if ($searchQuery !== '' && stripos($m, $searchQuery) === false) {
+        return false;
+    }
+    $isConf = !empty($configuredMap[$m]);
+    if ($configFilter === 'unconfigured' && $isConf) {
+        return false;
+    }
+    if ($configFilter === 'configured' && !$isConf) {
+        return false;
+    }
+    return true;
+});
 
 // Pagination (50 models per page)
 $page = max(1, (int) ($_GET['page'] ?? 1));
@@ -153,8 +201,10 @@ require_once __DIR__ . '/includes/header.php';
   padding: 2px 7px;
   border-radius: 4px;
   letter-spacing: 0.02em;
+  background: #334155;
+  color: #ffffff;
 }
-.badge-code-c1 { background: #173F32; color: #ffffff; }
+.badge-code-c1 { background: var(--admin-primary); color: #ffffff; }
 .badge-code-c2 { background: #0284c7; color: #ffffff; }
 .badge-code-c3 { background: #7c3aed; color: #ffffff; }
 .badge-code-c4 { background: #b45309; color: #ffffff; }
@@ -163,8 +213,8 @@ require_once __DIR__ . '/includes/header.php';
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  background: #fbf9f4;
-  border: 1px solid var(--admin-border, #D9CDB5);
+  background: var(--admin-surface-subtle);
+  border: 1px solid var(--admin-border);
   border-radius: 6px;
   padding: 0.75rem 1rem;
 }
@@ -173,13 +223,13 @@ require_once __DIR__ . '/includes/header.php';
   align-items: center;
   gap: 0.65rem;
   font-size: 0.875rem;
-  color: var(--admin-text-main, #263B30);
+  color: var(--admin-text-main);
   cursor: pointer;
 }
 .compat-checkbox-item input[type="checkbox"] {
   width: 16px;
   height: 16px;
-  accent-color: var(--admin-primary, #173F32);
+  accent-color: var(--admin-primary);
   cursor: pointer;
 }
 .compat-code-tag {
@@ -193,11 +243,14 @@ require_once __DIR__ . '/includes/header.php';
 <div class="page-header-row">
   <div class="page-title-group">
     <h1>Phone Models: <?= e($selectedBrand) ?></h1>
-    <p>Manage specific smartphone models and configure back-cover type compatibility (C1, C2, C3, C4).</p>
+    <p>Manage smartphone models and configure dynamic back-cover compatibility (<?= $configuredCount ?> configured, <?= $unconfiguredCount ?> awaiting setup).</p>
   </div>
   <div class="page-header-actions">
-    <button type="button" class="primary-btn" data-modal-target="modal-add-model">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+    <button type="button" class="admin-btn admin-btn-secondary" onclick="openBulkCompatModal()">
+      <span>Bulk Assign Compatibility</span>
+    </button>
+    <button type="button" class="admin-btn admin-btn-primary" data-modal-target="modal-add-model">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
       <span>Add Model to <?= e($selectedBrand) ?></span>
     </button>
   </div>
@@ -211,18 +264,28 @@ require_once __DIR__ . '/includes/header.php';
 
 <!-- Filter & Brand Switcher Bar -->
 <div class="filter-bar">
-  <form method="GET" action="phone-models.php" style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
-    <label for="brand-selector" style="font-size: 0.8125rem; font-weight: 700; color: var(--admin-text-main);">Brand:</label>
-    <select id="brand-selector" name="brand" class="form-select" onchange="this.form.submit()" style="width: auto; min-width: 180px;">
-      <?php foreach ($allBrands as $b): ?>
-        <option value="<?= e($b) ?>" <?= ($b === $selectedBrand) ? 'selected' : '' ?>><?= e($b) ?></option>
-      <?php endforeach; ?>
-    </select>
+  <form method="GET" action="phone-models.php" style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; width: 100%;">
+    <div class="filter-group">
+      <label for="brand-selector" class="admin-label">Brand:</label>
+      <select id="brand-selector" name="brand" class="filter-select" onchange="this.form.submit()">
+        <?php foreach ($allBrands as $b): ?>
+          <option value="<?= e($b) ?>" <?= ($b === $selectedBrand) ? 'selected' : '' ?>><?= e($b) ?></option>
+        <?php endforeach; ?>
+      </select>
+    </div>
 
-    <input type="text" name="q" class="form-input" placeholder="Search models (e.g. iPhone 15, Galaxy S24)..." value="<?= e($searchQuery) ?>" style="width: 260px;">
-    <button type="submit" class="secondary-btn">Search</button>
-    <?php if ($searchQuery !== ''): ?>
-      <a href="phone-models.php?brand=<?= urlencode($selectedBrand) ?>" class="secondary-btn">Clear</a>
+    <div class="filter-group">
+      <select name="config_status" class="filter-select" onchange="this.form.submit()" aria-label="Filter by compatibility status">
+        <option value="all" <?= $configFilter === 'all' ? 'selected' : '' ?>>All Models (<?= count($models) ?>)</option>
+        <option value="unconfigured" <?= $configFilter === 'unconfigured' ? 'selected' : '' ?>>Needs Setup (<?= $unconfiguredCount ?>)</option>
+        <option value="configured" <?= $configFilter === 'configured' ? 'selected' : '' ?>>Configured (<?= $configuredCount ?>)</option>
+      </select>
+    </div>
+
+    <input type="text" name="q" class="admin-input" placeholder="Search models (e.g. iPhone 15, Galaxy S24)..." value="<?= e($searchQuery) ?>" style="flex: 1 1 200px; min-width: 0; max-width: 280px;">
+    <button type="submit" class="admin-btn admin-btn-secondary admin-btn-sm">Search</button>
+    <?php if ($searchQuery !== '' || $configFilter !== 'all'): ?>
+      <a href="phone-models.php?brand=<?= urlencode($selectedBrand) ?>" class="admin-btn admin-btn-secondary admin-btn-sm">Clear</a>
     <?php endif; ?>
   </form>
 </div>
@@ -240,6 +303,7 @@ require_once __DIR__ . '/includes/header.php';
     <table class="admin-table" aria-label="Phone Models">
       <thead>
         <tr>
+          <th style="width: 34px;"><input type="checkbox" id="selectAllModels" aria-label="Select all models on page" onclick="document.querySelectorAll('.model-row-check').forEach(c => c.checked = this.checked)"></th>
           <th>#</th>
           <th>Model Name</th>
           <th>Brand</th>
@@ -250,7 +314,7 @@ require_once __DIR__ . '/includes/header.php';
       <tbody>
         <?php if (empty($paginatedModels)): ?>
           <tr>
-            <td colspan="5" style="text-align: center; padding: 2rem; color: var(--admin-text-muted);">
+            <td colspan="6" style="text-align: center; padding: 2rem; color: var(--admin-text-muted);">
               No models found under brand "<?= e($selectedBrand) ?>" <?= $searchQuery ? "matching '{$searchQuery}'" : '' ?>.
             </td>
           </tr>
@@ -259,6 +323,7 @@ require_once __DIR__ . '/includes/header.php';
           $idx = $offset + 1; 
           foreach ($paginatedModels as $model): 
             $codes = $compatMap[$model] ?? [];
+            $isConf = !empty($configuredMap[$model]);
             $mId = $modelIdMap[$model] ?? 0;
             if ($mId <= 0) {
                 $rec = get_phone_model_record($selectedBrand, $model);
@@ -266,6 +331,7 @@ require_once __DIR__ . '/includes/header.php';
             }
           ?>
             <tr>
+              <td><input type="checkbox" class="model-row-check" value="<?= e($model) ?>" aria-label="Select <?= e($model) ?>"></td>
               <td style="color: var(--admin-text-muted); font-size: 0.8125rem;"><?= $idx++ ?></td>
               <td>
                 <strong style="font-size: 0.9375rem; color: var(--admin-text-main);"><?= e($model) ?></strong>
@@ -275,23 +341,25 @@ require_once __DIR__ . '/includes/header.php';
               </td>
               <td>
                 <?php if (empty($codes)): ?>
-                  <span class="badge-status" style="background: #f1f5f9; color: #64748b; font-size: 0.72rem; padding: 2px 7px;">
-                    None Configured
-                  </span>
+                  <?php if ($isConf): ?>
+                    <span class="badge-status" style="background: #fef3c7; color: #92400e; font-size: 0.72rem; padding: 2px 7px;">
+                      Configured: None
+                    </span>
+                  <?php else: ?>
+                    <span class="badge-status" style="background: #f1f5f9; color: #64748b; font-size: 0.72rem; padding: 2px 7px;">
+                      Needs Setup
+                    </span>
+                  <?php endif; ?>
                 <?php else: ?>
                   <div style="display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap;">
-                    <?php if (in_array('C1', $codes, true)): ?>
-                      <span class="badge-cover-type-code badge-code-c1" title="C1 – Slim Armor Tough Case">C1</span>
-                    <?php endif; ?>
-                    <?php if (in_array('C2', $codes, true)): ?>
-                      <span class="badge-cover-type-code badge-code-c2" title="C2 – Metal Back Cover">C2</span>
-                    <?php endif; ?>
-                    <?php if (in_array('C3', $codes, true)): ?>
-                      <span class="badge-cover-type-code badge-code-c3" title="C3 – Cover 3">C3</span>
-                    <?php endif; ?>
-                    <?php if (in_array('C4', $codes, true)): ?>
-                      <span class="badge-cover-type-code badge-code-c4" title="C4 – Leather Texture Custom Case">C4</span>
-                    <?php endif; ?>
+                    <?php foreach ($codes as $code): ?>
+                      <?php 
+                        $cMeta = $allCoverTypes[$code] ?? null;
+                        $cTitle = $cMeta ? ($code . ' – ' . $cMeta['name'] . ($cMeta['status'] !== 'active' ? ' (Inactive)' : '')) : $code;
+                        $badgeClass = 'badge-code-' . strtolower($code);
+                      ?>
+                      <span class="badge-cover-type-code <?= e($badgeClass) ?>" title="<?= e($cTitle) ?>"><?= e($code) ?></span>
+                    <?php endforeach; ?>
                   </div>
                 <?php endif; ?>
               </td>
@@ -332,10 +400,10 @@ require_once __DIR__ . '/includes/header.php';
       </span>
       <div style="display: flex; gap: 0.5rem;">
         <?php if ($page > 1): ?>
-          <a href="phone-models.php?brand=<?= urlencode($selectedBrand) ?>&page=<?= $page - 1 ?><?= $searchQuery ? '&q=' . urlencode($searchQuery) : '' ?>" class="secondary-btn btn-sm">&laquo; Previous</a>
+          <a href="phone-models.php?brand=<?= urlencode($selectedBrand) ?>&page=<?= $page - 1 ?><?= $configFilter !== 'all' ? '&config_status=' . urlencode($configFilter) : '' ?><?= $searchQuery ? '&q=' . urlencode($searchQuery) : '' ?>" class="secondary-btn btn-sm">&laquo; Previous</a>
         <?php endif; ?>
         <?php if ($page < $totalPages): ?>
-          <a href="phone-models.php?brand=<?= urlencode($selectedBrand) ?>&page=<?= $page + 1 ?><?= $searchQuery ? '&q=' . urlencode($searchQuery) : '' ?>" class="secondary-btn btn-sm">Next &raquo;</a>
+          <a href="phone-models.php?brand=<?= urlencode($selectedBrand) ?>&page=<?= $page + 1 ?><?= $configFilter !== 'all' ? '&config_status=' . urlencode($configFilter) : '' ?><?= $searchQuery ? '&q=' . urlencode($searchQuery) : '' ?>" class="secondary-btn btn-sm">Next &raquo;</a>
         <?php endif; ?>
       </div>
     </div>
@@ -362,26 +430,17 @@ require_once __DIR__ . '/includes/header.php';
       <div class="form-group">
         <label class="form-label">Supported Back-Cover Types</label>
         <div class="compat-checkbox-group">
-          <label class="compat-checkbox-item">
-            <input type="checkbox" name="cover_types[]" value="C1">
-            <span class="compat-code-tag badge-code-c1">C1</span>
-            <span>Slim Armor Tough Case</span>
-          </label>
-          <label class="compat-checkbox-item">
-            <input type="checkbox" name="cover_types[]" value="C2">
-            <span class="compat-code-tag badge-code-c2">C2</span>
-            <span>Metal Back Cover</span>
-          </label>
-          <label class="compat-checkbox-item">
-            <input type="checkbox" name="cover_types[]" value="C3">
-            <span class="compat-code-tag badge-code-c3">C3</span>
-            <span>Cover 3</span>
-          </label>
-          <label class="compat-checkbox-item">
-            <input type="checkbox" name="cover_types[]" value="C4">
-            <span class="compat-code-tag badge-code-c4">C4</span>
-            <span>Leather Texture Custom Case</span>
-          </label>
+          <?php if (empty($activeCoverTypes)): ?>
+            <p style="font-size: 0.8rem; color: var(--admin-text-muted); margin: 0;">No active cover products found.</p>
+          <?php else: ?>
+            <?php foreach ($activeCoverTypes as $ct): ?>
+              <label class="compat-checkbox-item">
+                <input type="checkbox" name="cover_types[]" value="<?= e($ct['code']) ?>">
+                <span class="compat-code-tag badge-code-<?= strtolower(e($ct['code'])) ?>"><?= e($ct['code']) ?></span>
+                <span><?= e($ct['name']) ?></span>
+              </label>
+            <?php endforeach; ?>
+          <?php endif; ?>
         </div>
         <p style="font-size: 0.72rem; color: var(--admin-text-muted); margin: 0.35rem 0 0 0;">
           Select which cover styles are engineered and physically available for this smartphone model.
@@ -413,26 +472,17 @@ require_once __DIR__ . '/includes/header.php';
       <div class="form-group">
         <label class="form-label">Supported Cover Types for this Model</label>
         <div class="compat-checkbox-group">
-          <label class="compat-checkbox-item">
-            <input type="checkbox" id="check_c1" name="cover_types[]" value="C1">
-            <span class="compat-code-tag badge-code-c1">C1</span>
-            <span>Slim Armor Tough Case</span>
-          </label>
-          <label class="compat-checkbox-item">
-            <input type="checkbox" id="check_c2" name="cover_types[]" value="C2">
-            <span class="compat-code-tag badge-code-c2">C2</span>
-            <span>Metal Back Cover</span>
-          </label>
-          <label class="compat-checkbox-item">
-            <input type="checkbox" id="check_c3" name="cover_types[]" value="C3">
-            <span class="compat-code-tag badge-code-c3">C3</span>
-            <span>Cover 3</span>
-          </label>
-          <label class="compat-checkbox-item">
-            <input type="checkbox" id="check_c4" name="cover_types[]" value="C4">
-            <span class="compat-code-tag badge-code-c4">C4</span>
-            <span>Leather Texture Custom Case</span>
-          </label>
+          <?php if (empty($activeCoverTypes)): ?>
+            <p style="font-size: 0.8rem; color: var(--admin-text-muted); margin: 0;">No active cover products found.</p>
+          <?php else: ?>
+            <?php foreach ($activeCoverTypes as $ct): ?>
+              <label class="compat-checkbox-item">
+                <input type="checkbox" class="compat-modal-checkbox" name="cover_types[]" value="<?= e($ct['code']) ?>">
+                <span class="compat-code-tag badge-code-<?= strtolower(e($ct['code'])) ?>"><?= e($ct['code']) ?></span>
+                <span><?= e($ct['name']) ?></span>
+              </label>
+            <?php endforeach; ?>
+          <?php endif; ?>
         </div>
         <p style="font-size: 0.72rem; color: var(--admin-text-muted); margin: 0.35rem 0 0 0;">
           Only checked cover types will be shown to customers when this phone model is selected.
@@ -442,6 +492,43 @@ require_once __DIR__ . '/includes/header.php';
       <div class="modal-footer">
         <button type="button" class="secondary-btn" onclick="closeCompatibilityModal()">Cancel</button>
         <button type="submit" class="primary-btn"><span>Save Compatibility</span></button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Bulk Assign Compatibility -->
+<div id="modal-bulk-compatibility" class="admin-modal-overlay">
+  <div class="admin-modal">
+    <div class="modal-header">
+      <h3 class="modal-title">Bulk Assign Compatibility (<span id="bulk_selected_count">0</span> models)</h3>
+      <button type="button" class="modal-close-btn" onclick="closeBulkCompatModal()">&times;</button>
+    </div>
+    <form method="POST" action="phone-models.php?brand=<?= urlencode($selectedBrand) ?>" id="bulk-compat-form" class="form-grid" novalidate>
+      <?= admin_csrf_field() ?>
+      <input type="hidden" name="action" value="bulk_compatibility">
+      <input type="hidden" name="brand" value="<?= e($selectedBrand) ?>">
+      <div id="bulk_selected_models_inputs"></div>
+
+      <div class="form-group">
+        <label class="form-label">Assign Cover Types to Selected Models</label>
+        <div class="compat-checkbox-group">
+          <?php foreach ($activeCoverTypes as $ct): ?>
+            <label class="compat-checkbox-item">
+              <input type="checkbox" name="cover_types[]" value="<?= e($ct['code']) ?>">
+              <span class="compat-code-tag badge-code-<?= strtolower(e($ct['code'])) ?>"><?= e($ct['code']) ?></span>
+              <span><?= e($ct['name']) ?></span>
+            </label>
+          <?php endforeach; ?>
+        </div>
+        <p style="font-size: 0.72rem; color: var(--admin-text-muted); margin: 0.35rem 0 0 0;">
+          This will set the selected cover types for all checked models on this page.
+        </p>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="secondary-btn" onclick="closeBulkCompatModal()">Cancel</button>
+        <button type="submit" class="primary-btn"><span>Apply to Selected</span></button>
       </div>
     </form>
   </div>
@@ -474,10 +561,9 @@ function openCompatibilityModal(modelId, brand, modelName, currentCodesStr) {
   document.getElementById('compat_model_title_span').textContent = modelName;
 
   const currentCodes = currentCodesStr ? currentCodesStr.split(',').map(c => c.trim().toUpperCase()) : [];
-  document.getElementById('check_c1').checked = currentCodes.includes('C1');
-  document.getElementById('check_c2').checked = currentCodes.includes('C2');
-  document.getElementById('check_c3').checked = currentCodes.includes('C3');
-  document.getElementById('check_c4').checked = currentCodes.includes('C4');
+  document.querySelectorAll('.compat-modal-checkbox').forEach(cb => {
+    cb.checked = currentCodes.includes(cb.value.toUpperCase());
+  });
 
   const modal = document.getElementById('modal-edit-compatibility');
   if (modal) {
@@ -490,6 +576,31 @@ function closeCompatibilityModal() {
   if (modal) {
     modal.classList.remove('active');
   }
+}
+
+function openBulkCompatModal() {
+  const checked = Array.from(document.querySelectorAll('.model-row-check:checked'));
+  if (!checked.length) {
+    alert('Please select at least one phone model using the checkboxes in the table.');
+    return;
+  }
+  const container = document.getElementById('bulk_selected_models_inputs');
+  container.innerHTML = '';
+  checked.forEach(cb => {
+    const inp = document.createElement('input');
+    inp.type = 'hidden';
+    inp.name = 'selected_models[]';
+    inp.value = cb.value;
+    container.appendChild(inp);
+  });
+  document.getElementById('bulk_selected_count').textContent = checked.length;
+  const modal = document.getElementById('modal-bulk-compatibility');
+  if (modal) modal.classList.add('active');
+}
+
+function closeBulkCompatModal() {
+  const modal = document.getElementById('modal-bulk-compatibility');
+  if (modal) modal.classList.remove('active');
 }
 </script>
 

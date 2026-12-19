@@ -78,7 +78,7 @@
   position: absolute;
   inset: -15px;
   border-radius: 36px;
-  background: radial-gradient(circle, rgba(23, 63, 50, 0.45) 0%, rgba(167, 185, 162, 0.25) 45%, transparent 75%);
+  background: radial-gradient(circle, rgba(0, 102, 204, 0.45) 0%, rgba(167, 185, 162, 0.25) 45%, transparent 75%);
   filter: blur(24px);
   z-index: -1;
   animation: ambientPulse 2.8s ease-in-out infinite alternate;
@@ -491,12 +491,12 @@
 .loader-brand-mark {
   width: 28px;
   height: 28px;
-  background: linear-gradient(135deg, #102D24 0%, #173F32 100%);
+  background: linear-gradient(135deg, #102D24 0%, #0066CC 100%);
   border-radius: 7px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 10px rgba(23, 63, 50, 0.45);
+  box-shadow: 0 4px 10px rgba(0, 102, 204, 0.45);
 }
 
 .loader-mark-letter {
@@ -547,7 +547,7 @@
   left: 0;
   height: 100%;
   width: 40%;
-  background: linear-gradient(90deg, #102D24, #173F32, #A7B9A2);
+  background: linear-gradient(90deg, #102D24, #0066CC, #A7B9A2);
   border-radius: 999px;
   box-shadow: 0 0 10px rgba(56, 189, 248, 0.9);
   animation: progressGlide 1.8s ease-in-out infinite;

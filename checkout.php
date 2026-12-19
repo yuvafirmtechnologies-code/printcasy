@@ -15,6 +15,12 @@ require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/includes/functions.php';
 
 start_secure_session();
+enforce_feature_enabled('feature_checkout', 'Checkout is currently paused by the store administrator.');
+if (!is_feature_enabled('checkout_guest_enabled', true) && empty($_SESSION['customer_id'])) {
+    $_SESSION['flash_error'] = 'Please sign in to proceed to checkout.';
+    header('Location: login.php');
+    exit;
+}
 
 // 1. Verify that shopping cart is not empty
 $cartItems = get_cart_items();
@@ -23,9 +29,39 @@ if (empty($cartItems)) {
     exit;
 }
 
-$totals = get_cart_totals();
+// 1b. Verify all cart items are still active
+foreach ($cartItems as $ci) {
+    if (($ci['product_status'] ?? 'active') !== 'active') {
+        $_SESSION['flash_error'] = "'{$ci['product_name']}' is currently unavailable. Please remove or replace it in your cart before checking out.";
+        header('Location: cart.php');
+        exit;
+    }
+}
+
+$totals = get_cart_totals(null, 'full_prepaid');
 $indianStates = get_indian_states();
 $loggedInCust = get_logged_in_customer();
+
+$emailRequired = is_feature_enabled('checkout_email_required', false);
+$landmarkRequired = is_feature_enabled('checkout_landmark_required', false);
+$pinLookupEnabled = is_feature_enabled('checkout_pin_lookup_enabled', true);
+$razorpayEnabled = is_feature_enabled('razorpay_enabled', true);
+$fullOnlineEnabled = $razorpayEnabled && is_feature_enabled('payment_full_online_enabled', true);
+$partialCodEnabled = $razorpayEnabled && is_feature_enabled('payment_partial_cod_enabled', true);
+$defaultOpt = $fullOnlineEnabled ? 'full_prepaid' : ($partialCodEnabled ? 'partial_cod_25' : '');
+
+$advPctRaw = (float) site_setting('partial_cod_advance_pct', '25');
+$advPct = (int) round(max(1.0, min(99.0, $advPctRaw)));
+$balPct = 100 - $advPct;
+$codFeeFloat = max(0.0, (float) site_setting('shipping_cod_fee', '0'));
+$minAdvFloat = max(0.0, (float) site_setting('partial_cod_min_advance', '0.00'));
+
+$totalsPartial = null;
+$splitPreview = null;
+if ($defaultOpt === 'partial_cod_25') {
+    $totalsPartial = get_cart_totals(null, 'partial_cod_25');
+    $splitPreview = calculate_split_payment((float) $totalsPartial['total_amount'], 'partial_cod_25');
+}
 
 $pageTitle = 'Secure Checkout — PRINTCASY';
 $pageDescription = 'Complete your order for customized mobile back covers with secure online payment via Razorpay.';
@@ -36,12 +72,21 @@ require_once __DIR__ . '/includes/header.php';
   <div class="checkout-wrapper">
     <!-- Breadcrumb Navigation -->
     <nav class="breadcrumb-nav" aria-label="Breadcrumbs">
-      <a href="index.php">Home</a>
+      <a href="shop.php">Home</a>
       <span class="breadcrumb-separator" aria-hidden="true">/</span>
       <a href="cart.php">Shopping Cart</a>
       <span class="breadcrumb-separator" aria-hidden="true">/</span>
       <span class="breadcrumb-current" aria-current="page">Checkout</span>
     </nav>
+
+    <!-- Compact Progress Indicator -->
+    <div class="pc-checkout-progress" aria-label="Checkout Steps">
+      <span class="pc-prog-step is-active">1. Details</span>
+      <span class="pc-prog-sep" aria-hidden="true">→</span>
+      <span class="pc-prog-step is-active">2. Address</span>
+      <span class="pc-prog-sep" aria-hidden="true">→</span>
+      <span class="pc-prog-step is-active">3. Payment</span>
+    </div>
 
     <!-- Global Alert / Notice Container -->
     <div id="checkout-alert" class="alert-box alert-error" style="display: none;" role="alert">
@@ -88,6 +133,7 @@ require_once __DIR__ . '/includes/header.php';
                     <span class="input-prefix">+91</span>
                     <input 
                       type="tel" 
+                      inputmode="numeric"
                       id="phone" 
                       name="phone" 
                       class="form-input" 
@@ -103,17 +149,18 @@ require_once __DIR__ . '/includes/header.php';
 
                 <div class="form-group">
                   <label for="email" class="form-label">
-                    <span>Email Address <span class="label-required">*</span></span>
+                    <span>Email Address <?= $emailRequired ? '<span class="label-required">*</span>' : '<span class="label-optional">(Optional)</span>' ?></span>
                   </label>
                   <input 
                     type="email" 
+                    inputmode="email"
                     id="email" 
                     name="email" 
                     class="form-input" 
-                    placeholder="name@example.com" 
+                    placeholder="name@example.com<?= $emailRequired ? '' : ' (optional)' ?>" 
                     autocomplete="email" 
                     value="<?= e($loggedInCust['email'] ?? '') ?>"
-                    required
+                    <?= $emailRequired ? 'required' : '' ?>
                   >
                   <div class="form-error-feedback" id="err-email"></div>
                 </div>
@@ -163,7 +210,7 @@ require_once __DIR__ . '/includes/header.php';
 
               <div class="form-group">
                 <label for="landmark" class="form-label">
-                  <span>Landmark <span class="label-optional">(Optional)</span></span>
+                  <span>Landmark <?= $landmarkRequired ? '<span class="label-required">*</span>' : '<span class="label-optional">(Optional)</span>' ?></span>
                 </label>
                 <input 
                   type="text" 
@@ -171,11 +218,31 @@ require_once __DIR__ . '/includes/header.php';
                   name="landmark" 
                   class="form-input" 
                   placeholder="e.g. Near Metro Station / Behind City Hospital"
+                  <?= $landmarkRequired ? 'required' : '' ?>
                 >
                 <div class="form-error-feedback" id="err-landmark"></div>
               </div>
 
-              <div class="form-row-3col">
+              <div class="form-group">
+                <label for="pincode" class="form-label">
+                  <span>PIN Code <span class="label-required">*</span></span>
+                </label>
+                <input 
+                  type="text" 
+                  inputmode="numeric"
+                  pattern="[0-9]*"
+                  id="pincode" 
+                  name="pincode" 
+                  class="form-input pc-pincode-input" 
+                  placeholder="560038" 
+                  maxlength="6" 
+                  autocomplete="postal-code" 
+                  required
+                >
+                <div class="form-error-feedback" id="err-pincode"></div>
+              </div>
+
+              <div class="form-row-2col pc-city-state-row">
                 <div class="form-group">
                   <label for="city" class="form-label">
                     <span>City / Town <span class="label-required">*</span></span>
@@ -204,78 +271,28 @@ require_once __DIR__ . '/includes/header.php';
                   </select>
                   <div class="form-error-feedback" id="err-state"></div>
                 </div>
-
-                <div class="form-group">
-                  <label for="pincode" class="form-label">
-                    <span>PIN Code <span class="label-required">*</span></span>
-                  </label>
-                  <input 
-                    type="text" 
-                    id="pincode" 
-                    name="pincode" 
-                    class="form-input" 
-                    placeholder="560038" 
-                    maxlength="6" 
-                    autocomplete="postal-code" 
-                    required
-                  >
-                  <div class="form-error-feedback" id="err-pincode"></div>
-                </div>
               </div>
-            </div>
-          </section>
-
-          <!-- Step 3: Payment Gateway Selection -->
-          <section class="checkout-section-card" aria-labelledby="heading-payment">
-            <div class="checkout-card-header">
-              <span class="checkout-step-number">3</span>
-              <h2 id="heading-payment" class="checkout-card-title">Payment Method</h2>
-            </div>
-
-            <div class="payment-method-selector">
-              <div class="payment-option-card">
-                <div class="payment-option-header">
-                  <label class="payment-option-title" for="payment-rzp">
-                    <input type="radio" id="payment-rzp" name="payment_method" value="razorpay" class="payment-radio" checked>
-                    <span>Razorpay Secure Online Checkout</span>
-                  </label>
-                  <span class="payment-option-badge">Instant & Verified</span>
-                </div>
-                <div class="payment-option-desc">
-                  UPI (Google Pay, PhonePe, Paytm, BHIM), Debit / Credit Cards (Visa, MasterCard, RuPay), NetBanking, and Digital Wallets.
-                </div>
-                <div class="payment-brands-strip">
-                  <span class="brand-pill">UPI</span>
-                  <span class="brand-pill">Google Pay</span>
-                  <span class="brand-pill">PhonePe</span>
-                  <span class="brand-pill">Visa</span>
-                  <span class="brand-pill">MasterCard</span>
-                  <span class="brand-pill">RuPay</span>
-                  <span class="brand-pill">NetBanking</span>
-                </div>
-              </div>
-
-              <!-- Test Mode Notification Banner (Only shown when RAZORPAY_MODE === 'test') -->
-              <?php if (defined('RAZORPAY_MODE') && RAZORPAY_MODE === 'test'): ?>
-              <div class="test-mode-banner">
-                <strong>⚙️ Payment Mode: Razorpay Test Mode</strong>
-                <span>This store is operating in sandbox test mode. No real money will be charged. You can complete verification using test UPI IDs or simulated test cards.</span>
-              </div>
-              <?php endif; ?>
             </div>
           </section>
         </div>
 
-        <!-- Right Column: Verified Order Summary -->
+        <!-- Right Column: Compact Order Summary & Payment Options -->
         <aside class="checkout-summary-column" aria-labelledby="heading-summary">
           <div class="checkout-summary-card">
             <div class="summary-heading-row">
-              <h2 id="heading-summary" class="summary-heading">Order Summary</h2>
-              <span class="item-count-badge"><?= (int) $totals['item_count'] ?> item<?= $totals['item_count'] > 1 ? 's' : '' ?></span>
+              <div>
+                <h2 id="heading-summary" class="summary-heading">Order Summary</h2>
+                <span class="pc-summary-compact-line">
+                  <?= (int) $totals['item_count'] ?> item<?= $totals['item_count'] > 1 ? 's' : '' ?> • <?= e($totals['formatted_total']) ?>
+                </span>
+              </div>
+              <button type="button" class="pc-toggle-order-btn" id="toggleOrderDetailsBtn" aria-expanded="false" aria-controls="checkoutItemsCollapsible">
+                View Order Details ▾
+              </button>
             </div>
 
-            <!-- Items List -->
-            <div class="checkout-items-list" role="list">
+            <!-- Collapsible Items List (Hidden by default on mobile, toggleable) -->
+            <div class="checkout-items-list is-collapsed" id="checkoutItemsCollapsible" role="list">
               <?php foreach ($cartItems as $item): ?>
                 <div class="checkout-item-compact" role="listitem">
                   <img 
@@ -289,7 +306,7 @@ require_once __DIR__ . '/includes/header.php';
                     <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
                       <span class="checkout-item-device"><?= e($item['phone_brand']) ?> • <?= e($item['phone_model']) ?></span>
                       <?php if (!empty($item['cover_type'])): ?>
-                        <span class="cover-type-cart-badge" style="background: #173F32; color: #fff; font-size: 0.7rem; font-weight: 700; padding: 0.1rem 0.45rem; border-radius: 4px;">
+                        <span class="cover-type-cart-badge" style="background: #0066CC; color: #fff; font-size: 0.7rem; font-weight: 700; padding: 0.1rem 0.45rem; border-radius: 4px;">
                           <?= e($item['cover_type_label'] ?? $item['cover_type']) ?>
                         </span>
                       <?php endif; ?>
@@ -327,27 +344,97 @@ require_once __DIR__ . '/includes/header.php';
 
               <div class="breakdown-row">
                 <span>Delivery Charges</span>
-                <?php if ($totals['shipping_charge'] == 0): ?>
+                <?php if ($totals['base_shipping_charge'] == 0): ?>
                   <span class="shipping-free-tag">FREE</span>
                 <?php else: ?>
-                  <span><?= e($totals['formatted_shipping']) ?></span>
+                  <span><?= format_inr_price((float) $totals['base_shipping_charge']) ?></span>
                 <?php endif; ?>
               </div>
 
+              <div class="breakdown-row" id="cod-fee-row" style="<?= ($defaultOpt === 'partial_cod_25' && $codFeeFloat > 0) ? '' : 'display: none;' ?>">
+                <span>COD Charge</span>
+                <span id="cod-fee-value"><?= ($defaultOpt === 'partial_cod_25' && $totalsPartial) ? e($totalsPartial['formatted_cod_fee']) : '' ?></span>
+              </div>
+
               <div class="breakdown-row total-row">
-                <span>Total Payable</span>
-                <span class="total-amount-display"><?= e($totals['formatted_total']) ?></span>
+                <span>Total Order Value</span>
+                <span class="total-amount-display" id="checkoutTotalDisplay"><?= e(($defaultOpt === 'partial_cod_25' && $totalsPartial) ? $totalsPartial['formatted_total'] : $totals['formatted_total']) ?></span>
+              </div>
+
+              <div class="breakdown-row" id="partial-advance-row" style="<?= $defaultOpt === 'partial_cod_25' ? '' : 'display: none;' ?> color: #0066CC; font-weight: 700;">
+                <span>Partial Payable Amount (<?= $advPct ?>%)</span>
+                <span id="partial-advance-value"><?= ($defaultOpt === 'partial_cod_25' && $splitPreview) ? ('₹' . number_format($splitPreview['online_amount'], 2)) : '' ?></span>
+              </div>
+              <div class="breakdown-row" id="partial-cod-balance-row" style="<?= $defaultOpt === 'partial_cod_25' ? '' : 'display: none;' ?> color: #0B1F3A; font-weight: 700;">
+                <span>Remaining Amount to Pay in COD</span>
+                <span id="partial-cod-balance-value"><?= ($defaultOpt === 'partial_cod_25' && $splitPreview) ? ('₹' . number_format($splitPreview['cod_balance'], 2)) : '' ?></span>
               </div>
             </div>
 
+            <!-- Payment Option Selector -->
+            <div class="payment-option-selector" role="radiogroup" aria-label="Payment Option">
+              <div class="payment-option-heading">Choose Payment Option</div>
+
+              <?php if ($fullOnlineEnabled): ?>
+              <label class="payment-option-card <?= $defaultOpt === 'full_prepaid' ? 'is-selected' : '' ?>" id="opt-card-full">
+                <input type="radio" name="payment_option" value="full_prepaid" <?= $defaultOpt === 'full_prepaid' ? 'checked' : '' ?>>
+                <div class="payment-option-body">
+                  <div class="payment-option-title-row">
+                    <strong>Pay 100% Online (Razorpay)</strong>
+                    <span class="payment-option-amount"><?= e($totals['formatted_total']) ?></span>
+                  </div>
+                  <span class="payment-option-sub">Full online payment via UPI, Card, or Net Banking.</span>
+                </div>
+              </label>
+              <?php endif; ?>
+
+              <?php if ($partialCodEnabled): ?>
+              <label class="payment-option-card <?= $defaultOpt === 'partial_cod_25' ? 'is-selected' : '' ?>" id="opt-card-partial">
+                <input type="radio" name="payment_option" value="partial_cod_25" <?= $defaultOpt === 'partial_cod_25' ? 'checked' : '' ?>>
+                <div class="payment-option-body">
+                  <div class="payment-option-title-row">
+                    <strong>Pay <?= $advPct ?>% Online + <?= $balPct ?>% Cash On Delivery [COD]</strong>
+                    <span class="payment-option-badge">Partial COD</span>
+                  </div>
+                  <div class="payment-split-breakdown" id="partial-split-breakdown" style="<?= $defaultOpt === 'partial_cod_25' ? '' : 'display: none;' ?>">
+                    <span>Pay Now (<?= $advPct ?>% Advance): <strong id="partial-card-advance"><?= ($defaultOpt === 'partial_cod_25' && $splitPreview) ? ('₹' . number_format($splitPreview['online_amount'], 2)) : '' ?></strong></span>
+                    <span>Pay on Delivery (<?= $balPct ?>% COD): <strong id="partial-card-balance"><?= ($defaultOpt === 'partial_cod_25' && $splitPreview) ? ('₹' . number_format($splitPreview['cod_balance'], 2)) : '' ?></strong></span>
+                  </div>
+                </div>
+              </label>
+              <?php endif; ?>
+
+              <?php if (!$fullOnlineEnabled && !$partialCodEnabled): ?>
+                <div class="alert-box alert-error" role="alert">
+                  <span class="alert-message">Online payment options are currently disabled by the store administrator.</span>
+                </div>
+              <?php endif; ?>
+            </div>
+
             <!-- Submit Button -->
-            <button type="submit" id="place-order-btn" class="checkout-submit-btn">
+            <button type="submit" id="place-order-btn" class="checkout-submit-btn" <?= (!$fullOnlineEnabled && !$partialCodEnabled) ? 'disabled' : '' ?>>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
                 <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
               </svg>
-              <span id="btn-text">Pay <?= e($totals['formatted_total']) ?> with Razorpay</span>
+              <span id="btn-text"><?= ($defaultOpt === 'partial_cod_25' && $splitPreview) ? ('Pay ₹' . number_format($splitPreview['online_amount'], 2) . " ({$advPct}% Advance) with Razorpay") : ('Pay ' . e($totals['formatted_total']) . ' with Razorpay') ?></span>
             </button>
+
+            <?php
+              $defaultConsent = 'By placing your order, you agree to our Terms & Conditions, Privacy Policy, Shipping Policy, and Cancellation & Refund Policy.';
+              $customConsent = site_setting('checkout_consent_text', $defaultConsent);
+            ?>
+            <p class="checkout-consent-notice">
+              <?php if (trim($customConsent) === $defaultConsent): ?>
+                By placing your order, you agree to our
+                <a href="terms-and-conditions.php" target="_blank" rel="noopener">Terms &amp; Conditions</a>,
+                <a href="privacy-policy.php" target="_blank" rel="noopener">Privacy Policy</a>,
+                <a href="shipping-policy.php" target="_blank" rel="noopener">Shipping Policy</a>, and
+                <a href="cancellation-refund-policy.php" target="_blank" rel="noopener">Cancellation &amp; Refund Policy</a>.
+              <?php else: ?>
+                <?= e($customConsent) ?> (<a href="terms-and-conditions.php" target="_blank" rel="noopener">Policies</a>)
+              <?php endif; ?>
+            </p>
 
             <div class="checkout-ssl-guarantee">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
@@ -369,7 +456,133 @@ document.addEventListener('DOMContentLoaded', function() {
   const submitBtn = document.getElementById('place-order-btn');
   const btnText = document.getElementById('btn-text');
   const alertBox = document.getElementById('checkout-alert');
-  const originalBtnText = btnText.textContent;
+  let originalBtnText = btnText.textContent;
+  const fullTotalFormatted = '<?= e($totals['formatted_total']) ?>';
+  const baseTotalPaise = <?= (int) round(max(0.0, (float) $totals['total_amount']) * 100) ?>;
+  const codFeePaise = <?= (int) round($codFeeFloat * 100) ?>;
+  const advPct = <?= (int) $advPct ?>;
+  const minAdvPaise = <?= (int) round($minAdvFloat * 100) ?>;
+  const totalDisplayEl = document.getElementById('checkoutTotalDisplay');
+  const codFeeRow = document.getElementById('cod-fee-row');
+  const codFeeValEl = document.getElementById('cod-fee-value');
+  const partialAdvRow = document.getElementById('partial-advance-row');
+  const partialAdvValEl = document.getElementById('partial-advance-value');
+  const partialCodRow = document.getElementById('partial-cod-balance-row');
+  const partialCodValEl = document.getElementById('partial-cod-balance-value');
+  const partialSplitEl = document.getElementById('partial-split-breakdown');
+  const partialCardAdvEl = document.getElementById('partial-card-advance');
+  const partialCardBalEl = document.getElementById('partial-card-balance');
+
+  function formatInrPaise(paise) {
+    return '₹' + (paise / 100).toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+  }
+
+  function applyPaymentOptionUI(optionValue) {
+    const fullCard = document.getElementById('opt-card-full');
+    const partialCard = document.getElementById('opt-card-partial');
+    if (optionValue === 'partial_cod_25') {
+      const totalPaise = baseTotalPaise + codFeePaise;
+      let advPaise = Math.round(totalPaise * (advPct / 100));
+      if (minAdvPaise > 0 && advPaise < minAdvPaise) {
+        advPaise = Math.min(totalPaise, minAdvPaise);
+      }
+      const codBalPaise = totalPaise - advPaise;
+      const totalStr = formatInrPaise(totalPaise);
+      const advStr = formatInrPaise(advPaise);
+      const codBalStr = formatInrPaise(codBalPaise);
+
+      if (fullCard) fullCard.classList.remove('is-selected');
+      if (partialCard) partialCard.classList.add('is-selected');
+      if (codFeeRow) {
+        if (codFeePaise > 0) {
+          if (codFeeValEl) codFeeValEl.textContent = formatInrPaise(codFeePaise);
+          codFeeRow.style.display = 'flex';
+        } else {
+          codFeeRow.style.display = 'none';
+        }
+      }
+      if (partialAdvValEl) partialAdvValEl.textContent = advStr;
+      if (partialCodValEl) partialCodValEl.textContent = codBalStr;
+      if (partialCardAdvEl) partialCardAdvEl.textContent = advStr;
+      if (partialCardBalEl) partialCardBalEl.textContent = codBalStr;
+      if (partialAdvRow) partialAdvRow.style.display = 'flex';
+      if (partialCodRow) partialCodRow.style.display = 'flex';
+      if (partialSplitEl) partialSplitEl.style.display = 'flex';
+      if (totalDisplayEl) totalDisplayEl.textContent = totalStr;
+      btnText.textContent = 'Pay ' + advStr + ' (' + advPct + '% Advance) with Razorpay';
+    } else {
+      if (partialCard) partialCard.classList.remove('is-selected');
+      if (fullCard) fullCard.classList.add('is-selected');
+      if (codFeeRow) codFeeRow.style.display = 'none';
+      if (partialAdvRow) partialAdvRow.style.display = 'none';
+      if (partialCodRow) partialCodRow.style.display = 'none';
+      if (partialSplitEl) partialSplitEl.style.display = 'none';
+      if (totalDisplayEl) totalDisplayEl.textContent = fullTotalFormatted;
+      btnText.textContent = 'Pay ' + fullTotalFormatted + ' with Razorpay';
+    }
+    originalBtnText = btnText.textContent;
+  }
+
+  // Collapsible Order Details toggle
+  const toggleBtn = document.getElementById('toggleOrderDetailsBtn');
+  const itemsList = document.getElementById('checkoutItemsCollapsible');
+  if (toggleBtn && itemsList) {
+    toggleBtn.addEventListener('click', function() {
+      const collapsed = itemsList.classList.toggle('is-collapsed');
+      toggleBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      toggleBtn.textContent = collapsed ? 'View Order Details ▾' : 'Hide Order Details ▴';
+    });
+  }
+
+  // Optional non-blocking PIN Code lookup for City & State autofill
+  const pinLookupEnabled = <?= $pinLookupEnabled ? 'true' : 'false' ?>;
+  const pinInput = document.getElementById('pincode');
+  const cityInput = document.getElementById('city');
+  const stateSelect = document.getElementById('state');
+  let lastPinLookedUp = '';
+  if (pinLookupEnabled && pinInput && cityInput && stateSelect) {
+    pinInput.addEventListener('input', function() {
+      const pin = this.value.replace(/\D/g, '').slice(0, 6);
+      this.value = pin;
+      if (pin.length === 6 && pin !== lastPinLookedUp) {
+        lastPinLookedUp = pin;
+        fetch('https://api.postalpincode.in/pincode/' + pin)
+          .then(function(res) { return res.ok ? res.json() : null; })
+          .then(function(json) {
+            if (!Array.isArray(json) || !json[0] || json[0].Status !== 'Success' || !Array.isArray(json[0].PostOffice) || !json[0].PostOffice.length) {
+              return;
+            }
+            const po = json[0].PostOffice[0];
+            if (cityInput.value.trim() === '' && po.District) {
+              cityInput.value = po.District;
+            }
+            if (stateSelect.value === '' && po.State) {
+              const target = po.State.trim().toLowerCase();
+              Array.from(stateSelect.options).forEach(function(opt) {
+                if (opt.value.toLowerCase() === target) {
+                  stateSelect.value = opt.value;
+                }
+              });
+            }
+          })
+          .catch(function() { /* Non-blocking fallback */ });
+      }
+    });
+  }
+
+  document.querySelectorAll('input[name="payment_option"]').forEach(function(radio) {
+    radio.addEventListener('change', function() {
+      applyPaymentOptionUI(this.value);
+    });
+  });
+
+  const checkedPaymentRadio = document.querySelector('input[name="payment_option"]:checked');
+  if (checkedPaymentRadio) {
+    applyPaymentOptionUI(checkedPaymentRadio.value);
+  }
 
   function showAlert(msg) {
     alertBox.querySelector('.alert-message').textContent = msg;
@@ -418,9 +631,10 @@ document.addEventListener('DOMContentLoaded', function() {
       valid = false;
     }
 
+  const emailRequired = <?= $emailRequired ? 'true' : 'false' ?>;
     const email = document.getElementById('email').value.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setError('email', 'Please enter a valid email address.');
+    if ((emailRequired && email === '') || (email !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+      setError('email', emailRequired ? 'Please enter a valid email address.' : 'Please enter a valid email address or leave it blank.');
       valid = false;
     }
 

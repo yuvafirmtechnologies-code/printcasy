@@ -27,22 +27,22 @@ $pageDescription = 'View your recent mobile back cover orders, payment confirmat
 include __DIR__ . '/includes/header.php';
 ?>
 
-  <main class="site-main" style="padding: 2rem 0 3rem; background: var(--bg-body, #F7F3E8); min-height: 70vh;">
+  <main class="site-main" style="padding: 2rem 0 3rem; background: var(--bg-body, #FFFFFF); min-height: 70vh;">
     <div class="site-container">
 
       <!-- Breadcrumbs -->
       <nav class="breadcrumb-nav" aria-label="Breadcrumb">
         <ol class="breadcrumb-list">
-          <li class="breadcrumb-item"><a href="index.php">Home</a></li>
+          <li class="breadcrumb-item"><a href="shop.php">Home</a></li>
           <li class="breadcrumb-separator">/</li>
           <li class="breadcrumb-item active" aria-current="page">My Orders</li>
         </ol>
       </nav>
 
       <!-- Account Header Banner -->
-      <div style="background: #ffffff; border: 1.5px solid var(--border-light, #D9CDB5); border-radius: 16px; padding: 1.5rem 2rem; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; box-shadow: 0 4px 6px -1px rgba(23, 63, 50, 0.04);">
+      <div style="background: #ffffff; border: 1.5px solid var(--border-light, #E5E7EB); border-radius: 16px; padding: 1.5rem 2rem; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; box-shadow: 0 4px 6px -1px rgba(23, 63, 50, 0.04);">
         <div>
-          <h1 style="font-size: 1.75rem; font-weight: 800; color: var(--color-forest-green, #173F32); margin: 0 0 0.25rem;">
+          <h1 style="font-size: 1.75rem; font-weight: 800; color: var(--color-forest-green, #0066CC); margin: 0 0 0.25rem;">
             Hello, <?= e($customer['full_name']) ?>!
           </h1>
           <p style="margin: 0; color: var(--text-muted, #4A6357); font-size: 0.95rem;">
@@ -66,9 +66,9 @@ include __DIR__ . '/includes/header.php';
       <?php endif; ?>
 
       <!-- Orders Section -->
-      <div style="background: #ffffff; border: 1.5px solid var(--border-light, #D9CDB5); border-radius: 16px; padding: 1.75rem; box-shadow: 0 4px 6px -1px rgba(23, 63, 50, 0.04);">
+      <div style="background: #ffffff; border: 1.5px solid var(--border-light, #E5E7EB); border-radius: 16px; padding: 1.75rem; box-shadow: 0 4px 6px -1px rgba(23, 63, 50, 0.04);">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.5rem;">
-          <h2 style="font-size: 1.25rem; font-weight: 700; color: var(--color-forest-green, #173F32); margin: 0;">Order History</h2>
+          <h2 style="font-size: 1.25rem; font-weight: 700; color: var(--color-forest-green, #0066CC); margin: 0;">Order History</h2>
           <span style="font-size: 0.88rem; color: #64748b;">Total: <strong><?= count($orders) ?></strong> order(s)</span>
         </div>
 
@@ -102,7 +102,7 @@ include __DIR__ . '/includes/header.php';
                 <?php foreach ($orders as $ord): ?>
                   <tr>
                     <td>
-                      <strong style="color: var(--color-forest-green, #173F32); font-family: monospace; font-size: 0.95rem;">
+                      <strong style="color: var(--color-forest-green, #0066CC); font-family: monospace; font-size: 0.95rem;">
                         <?= e($ord['order_number']) ?>
                       </strong>
                     </td>

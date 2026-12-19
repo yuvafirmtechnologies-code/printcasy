@@ -11,6 +11,7 @@ require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/includes/functions.php';
 
 start_secure_session();
+enforce_feature_enabled('feature_login', 'Customer login is currently disabled.');
 
 // If already logged in, redirect to my-orders.php
 if (!empty($_SESSION['customer_id'])) {
@@ -28,8 +29,17 @@ if ($redirect !== '' && !preg_match('/^[a-zA-Z0-9_\-\.\/]+\.php(\?[a-zA-Z0-9_\-=
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $submittedToken = (string) ($_POST['_csrf_token'] ?? '');
+    $now = time();
+    $loginAttempts = array_values(array_filter(
+        (array) ($_SESSION['_cust_login_attempts'] ?? []),
+        static fn($ts): bool => is_int($ts) && ($now - $ts) < 900
+    ));
+    $_SESSION['_cust_login_attempts'] = $loginAttempts;
+
     if (!verify_csrf_token($submittedToken)) {
         $error = 'Session expired. Please refresh and try again.';
+    } elseif (count($loginAttempts) >= 5) {
+        $error = 'Too many failed login attempts. Please wait 15 minutes before trying again.';
     } else {
         $identity = trim((string) ($_POST['identity'] ?? ''));
         $password = (string) ($_POST['password'] ?? '');
@@ -39,12 +49,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $customer = customer_login($identity, $password);
             if ($customer) {
+                $_SESSION['_cust_login_attempts'] = [];
                 $_SESSION['flash_success'] = 'Welcome back, ' . $customer['full_name'] . '!';
                 $target = ($redirect !== '' && !str_contains($redirect, 'login.php')) ? $redirect : 'my-orders.php';
                 header('Location: ' . $target);
                 exit;
             } else {
-                $error = 'Invalid email/phone or password. Please try again or create an account.';
+                $_SESSION['_cust_login_attempts'][] = $now;
+                $remaining = max(0, 4 - count($loginAttempts));
+                $error = ($remaining > 0)
+                    ? "Invalid email/phone or password. {$remaining} attempt" . ($remaining > 1 ? 's' : '') . " remaining before temporary lockout."
+                    : 'Invalid email/phone or password. Account temporarily locked for 15 minutes.';
             }
         }
     }
@@ -123,8 +138,8 @@ include __DIR__ . '/includes/header.php';
           Don't have an account? <a href="register.php<?= $redirect !== '' ? '?redirect=' . urlencode($redirect) : '' ?>">Create one now</a>
         </div>
 
-        <div style="margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border-light, #D9CDB5); text-align: center;">
-          <a href="track-order.php" style="font-size: 0.85rem; color: var(--color-forest-green, #173F32); text-decoration: none; font-weight: 600;">
+        <div style="margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border-light, #E5E7EB); text-align: center;">
+          <a href="track-order.php" style="font-size: 0.85rem; color: var(--color-forest-green, #0066CC); text-decoration: none; font-weight: 600;">
             🔍 Looking to track a guest order? Click here
           </a>
         </div>

@@ -1,6 +1,6 @@
 <?php
 /**
- * CoverCraft - Admin Secure Login (Phase 5)
+ * PRINTCASY - Admin Secure Login (Phase 1)
  *
  * Implements password verification, brute-force rate-limiting,
  * session regeneration, and CSRF authentication.
@@ -58,8 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Admin Sign In — CoverCraft</title>
-  <link rel="stylesheet" href="../assets/css/style.css">
+  <title>Admin Sign In — PRINTCASY</title>
   <link rel="stylesheet" href="assets/css/admin.css">
 </head>
 <body class="admin-auth-body">
@@ -67,7 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <div class="auth-card">
       <div class="auth-card-header">
         <div class="store-badge-row">
-          <span class="auth-logo-brand">CoverCraft</span>
+          <img src="../assets/images/PrintCasy%20Logo.png" alt="PRINTCASY" style="height: 32px; width: auto; object-fit: contain;">
           <span class="auth-panel-badge">Admin Portal</span>
         </div>
         <h1 class="auth-title">Sign In</h1>

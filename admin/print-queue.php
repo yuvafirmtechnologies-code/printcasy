@@ -9,7 +9,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/admin_auth.php';
-require_admin_login();
+require_admin_role(['super_admin', 'admin', 'order_manager', 'customer_support']);
 
 $pdo = getDB();
 
@@ -96,6 +96,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ]);
 
                 $pdo->commit();
+                $pqEmailMap = [
+                    'processing' => 'processing',
+                    'shipped'    => 'dispatched',
+                    'delivered'  => 'delivered',
+                ];
+                if (isset($pqEmailMap[$newStatus]) && $newStatus !== $prevStatus) {
+                    require_once dirname(__DIR__) . '/includes/EmailService.php';
+                    notify_order_event($orderId, $pqEmailMap[$newStatus]);
+                }
                 set_admin_flash('success', "Order {$ord['order_number']} status advanced to '" . strtoupper($newStatus) . "'.");
                 header('Location: print-queue.php');
                 exit;
@@ -162,7 +171,7 @@ $counts = [
     'shipped'       => (int) $pdo->query("SELECT COUNT(*) FROM `order_items` oi JOIN `orders` o ON oi.order_id = o.id WHERE o.payment_status = 'paid' AND o.order_status = 'shipped'")->fetchColumn()
 ];
 
-$pageTitle = 'Print Queue & Production Pipeline — CoverCraft Admin';
+$pageTitle = 'Print Queue & Production Pipeline — PRINTCASY Admin';
 require_once __DIR__ . '/includes/header.php';
 ?>
 
@@ -174,26 +183,12 @@ require_once __DIR__ . '/includes/header.php';
 </div>
 
 <!-- Pipeline Stage Tabs -->
-<div style="display: flex; gap: 0.5rem; border-bottom: 2px solid var(--admin-border); margin-bottom: 1.5rem; overflow-x: auto;">
-  <a href="print-queue.php?tab=in_production" class="sidebar-link <?= ($currentTab === 'in_production') ? 'active' : '' ?>" style="border-radius: 6px 6px 0 0; background: <?= ($currentTab === 'in_production') ? '#0f172a' : '#ffffff' ?>; color: <?= ($currentTab === 'in_production') ? '#ffffff' : '#475569' ?>; border: 1px solid var(--admin-border); border-bottom: none;">
-    <span>All Active Production (<?= $counts['in_production'] ?>)</span>
-  </a>
-
-  <a href="print-queue.php?tab=ready" class="sidebar-link <?= ($currentTab === 'ready') ? 'active' : '' ?>" style="border-radius: 6px 6px 0 0; background: <?= ($currentTab === 'ready') ? '#0f172a' : '#ffffff' ?>; color: <?= ($currentTab === 'ready') ? '#ffffff' : '#475569' ?>; border: 1px solid var(--admin-border); border-bottom: none;">
-    <span>1. Ready to Print (<?= $counts['ready'] ?>)</span>
-  </a>
-
-  <a href="print-queue.php?tab=printing" class="sidebar-link <?= ($currentTab === 'printing') ? 'active' : '' ?>" style="border-radius: 6px 6px 0 0; background: <?= ($currentTab === 'printing') ? '#0f172a' : '#ffffff' ?>; color: <?= ($currentTab === 'printing') ? '#ffffff' : '#475569' ?>; border: 1px solid var(--admin-border); border-bottom: none;">
-    <span>2. In Printing (<?= $counts['printing'] ?>)</span>
-  </a>
-
-  <a href="print-queue.php?tab=qc_passed" class="sidebar-link <?= ($currentTab === 'qc_passed') ? 'active' : '' ?>" style="border-radius: 6px 6px 0 0; background: <?= ($currentTab === 'qc_passed') ? '#0f172a' : '#ffffff' ?>; color: <?= ($currentTab === 'qc_passed') ? '#ffffff' : '#475569' ?>; border: 1px solid var(--admin-border); border-bottom: none;">
-    <span>3. Quality Checked (<?= $counts['qc_passed'] ?>)</span>
-  </a>
-
-  <a href="print-queue.php?tab=shipped" class="sidebar-link <?= ($currentTab === 'shipped') ? 'active' : '' ?>" style="border-radius: 6px 6px 0 0; background: <?= ($currentTab === 'shipped') ? '#0f172a' : '#ffffff' ?>; color: <?= ($currentTab === 'shipped') ? '#ffffff' : '#475569' ?>; border: 1px solid var(--admin-border); border-bottom: none;">
-    <span>4. Dispatched / In Transit (<?= $counts['shipped'] ?>)</span>
-  </a>
+<div class="admin-tabs" role="tablist" aria-label="Production Pipeline Stages">
+  <a href="print-queue.php?tab=in_production" class="admin-tab <?= ($currentTab === 'in_production') ? 'active' : '' ?>">All Active Production (<?= $counts['in_production'] ?>)</a>
+  <a href="print-queue.php?tab=ready" class="admin-tab <?= ($currentTab === 'ready') ? 'active' : '' ?>">1. Ready to Print (<?= $counts['ready'] ?>)</a>
+  <a href="print-queue.php?tab=printing" class="admin-tab <?= ($currentTab === 'printing') ? 'active' : '' ?>">2. In Printing (<?= $counts['printing'] ?>)</a>
+  <a href="print-queue.php?tab=qc_passed" class="admin-tab <?= ($currentTab === 'qc_passed') ? 'active' : '' ?>">3. Quality Checked (<?= $counts['qc_passed'] ?>)</a>
+  <a href="print-queue.php?tab=shipped" class="admin-tab <?= ($currentTab === 'shipped') ? 'active' : '' ?>">4. Dispatched / In Transit (<?= $counts['shipped'] ?>)</a>
 </div>
 
 <!-- Print Queue Cards List -->

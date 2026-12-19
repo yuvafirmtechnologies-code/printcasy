@@ -12,10 +12,11 @@ require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/includes/functions.php';
 
 start_secure_session();
+enforce_feature_enabled('feature_cart', 'Shopping cart is currently disabled.');
 
 // Only accept POST requests
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header('Location: index.php');
+    header('Location: shop.php');
     exit;
 }
 
@@ -24,9 +25,18 @@ $isCustomReq = (isset($_POST['is_custom']) && (string)$_POST['is_custom'] === '1
 if ($isCustomReq) {
     $qBrand = trim($_POST['phone_brand'] ?? '');
     $qModel = trim($_POST['phone_model'] ?? '');
-    $redirectUrl = 'customize.php' . ($qBrand !== '' ? '?brand=' . urlencode($qBrand) . ($qModel !== '' ? '&model=' . urlencode($qModel) : '') : '');
+    $qCoverType = strtoupper(trim($_POST['cover_type'] ?? ''));
+    if ($qCoverType === '' && !empty($_POST['product_id'])) {
+        $ctMeta = get_cover_type_by_product_id((int) $_POST['product_id']);
+        $qCoverType = $ctMeta['code'] ?? '';
+    }
+    $qs = [];
+    if ($qBrand !== '') $qs['brand'] = $qBrand;
+    if ($qModel !== '') $qs['model'] = $qModel;
+    if ($qCoverType !== '') $qs['cover_type'] = $qCoverType;
+    $redirectUrl = 'customize.php' . (!empty($qs) ? '?' . http_build_query($qs) : '');
 } else {
-    $redirectUrl = $productSlug !== '' ? "product.php?slug=" . urlencode($productSlug) : 'index.php';
+    $redirectUrl = $productSlug !== '' ? "product.php?slug=" . urlencode($productSlug) : 'shop.php';
 }
 
 // 1. Verify CSRF Token
@@ -52,7 +62,7 @@ $product = $stmt->fetch(PDO::FETCH_ASSOC);
 
 if (!$product || $product['status'] !== 'active') {
     $_SESSION['flash_error'] = 'The selected cover style is currently unavailable.';
-    header("Location: index.php");
+    header("Location: shop.php");
     exit;
 }
 

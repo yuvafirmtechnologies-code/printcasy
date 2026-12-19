@@ -11,6 +11,7 @@ require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/includes/functions.php';
 
 start_secure_session();
+enforce_feature_enabled('feature_registration', 'Customer registration is currently disabled.');
 
 // If already logged in, redirect to my-orders.php
 if (!empty($_SESSION['customer_id'])) {
@@ -27,8 +28,17 @@ if ($redirect !== '' && !preg_match('/^[a-zA-Z0-9_\-\.\/]+\.php(\?[a-zA-Z0-9_\-=
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $submittedToken = (string) ($_POST['_csrf_token'] ?? '');
+    $now = time();
+    $regAttempts = array_values(array_filter(
+        (array) ($_SESSION['_cust_register_attempts'] ?? []),
+        static fn($ts): bool => is_int($ts) && ($now - $ts) < 900
+    ));
+    $_SESSION['_cust_register_attempts'] = $regAttempts;
+
     if (!verify_csrf_token($submittedToken)) {
         $error = 'Session expired. Please refresh and try again.';
+    } elseif (count($regAttempts) >= 5) {
+        $error = 'Too many registration attempts. Please wait 15 minutes before trying again.';
     } else {
         $fullName = trim((string) ($_POST['full_name'] ?? ''));
         $email    = trim((string) ($_POST['email'] ?? ''));
@@ -37,10 +47,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $confirm  = (string) ($_POST['password_confirm'] ?? '');
 
         if ($password !== $confirm) {
+            $_SESSION['_cust_register_attempts'][] = $now;
             $error = 'Passwords do not match. Please re-enter.';
         } else {
             $result = customer_register($fullName, $email, $phone, $password);
             if ($result['success']) {
+                $_SESSION['_cust_register_attempts'] = [];
                 $_SESSION['flash_success'] = 'Account created successfully! Welcome to PRINTCASY.';
                 $target = ($redirect !== '' && !str_contains($redirect, 'register.php') && !str_contains($redirect, 'login.php')) 
                     ? $redirect 
@@ -48,6 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 header('Location: ' . $target);
                 exit;
             } else {
+                $_SESSION['_cust_register_attempts'][] = $now;
                 $error = $result['error'] ?? 'Registration failed.';
             }
         }

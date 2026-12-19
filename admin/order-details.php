@@ -7,7 +7,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/admin_auth.php';
-require_admin_login();
+require_admin_role(['super_admin', 'admin', 'order_manager', 'customer_support']);
 
 $pdo = getDB();
 $orderId = (int) ($_GET['id'] ?? ($_POST['order_id'] ?? 0));
@@ -93,6 +93,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ]);
 
                 $pdo->commit();
+                $statusEmailMap = [
+                    'processing' => 'processing',
+                    'shipped'    => 'dispatched',
+                    'delivered'  => 'delivered',
+                    'cancelled'  => 'cancelled',
+                ];
+                if (isset($statusEmailMap[$newStatus]) && $newStatus !== $prevStatus) {
+                    require_once dirname(__DIR__) . '/includes/EmailService.php';
+                    notify_order_event($orderId, $statusEmailMap[$newStatus]);
+                }
                 set_admin_flash('success', "Order status successfully updated to '" . strtoupper($newStatus) . "'.");
                 header("Location: order-details.php?id={$orderId}");
                 exit;
@@ -113,7 +123,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             set_admin_flash('error', 'Unauthorized: Administrator privileges required to adjust payment status.');
         } else {
             $newPayStatus = trim($_POST['payment_status'] ?? '');
-            $validPayStatuses = ['pending', 'paid', 'failed', 'refunded'];
+            $validPayStatuses = ['pending', 'partially_paid', 'paid', 'failed', 'refunded'];
             if (!in_array($newPayStatus, $validPayStatuses, true)) {
                 set_admin_flash('error', 'Invalid payment status selected.');
             } else {
@@ -142,6 +152,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ]);
 
                     $pdo->commit();
+                    if ($newPayStatus === 'refunded' && $prevPayStatus !== 'refunded') {
+                        require_once dirname(__DIR__) . '/includes/EmailService.php';
+                        notify_order_event($orderId, 'refunded');
+                    }
                     set_admin_flash('success', "Payment status successfully updated to '" . strtoupper($newPayStatus) . "'.");
                     header("Location: order-details.php?id={$orderId}");
                     exit;
@@ -204,7 +218,7 @@ require_once __DIR__ . '/includes/header.php';
   flex-wrap: wrap;
   gap: 0.5rem;
   padding-bottom: 0.4rem;
-  border-bottom: 1px solid var(--admin-border, #D9CDB5);
+  border-bottom: 1px solid var(--admin-border);
 }
 
 .order-top-left {
@@ -217,14 +231,14 @@ require_once __DIR__ . '/includes/header.php';
 .order-top-title {
   font-size: 1.25rem;
   font-weight: 800;
-  color: var(--admin-primary, #173F32);
+  color: var(--admin-navy);
   margin: 0;
   letter-spacing: -0.01em;
 }
 
 .order-top-meta {
   font-size: 0.78rem;
-  color: var(--admin-text-muted, #556B60);
+  color: var(--admin-text-muted);
   display: flex;
   align-items: center;
   gap: 0.4rem;
@@ -280,7 +294,7 @@ require_once __DIR__ . '/includes/header.php';
 
 .order-card-compact {
   background: var(--admin-card-bg, #ffffff);
-  border: 1px solid var(--admin-border, #D9CDB5);
+  border: 1px solid var(--admin-border);
   border-radius: 7px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
   overflow: hidden;
@@ -294,7 +308,7 @@ require_once __DIR__ . '/includes/header.php';
 .order-card-header-compact {
   padding: 0.45rem 0.75rem;
   background: #fcfbfa;
-  border-bottom: 1px solid var(--admin-border, #D9CDB5);
+  border-bottom: 1px solid var(--admin-border);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -305,7 +319,7 @@ require_once __DIR__ . '/includes/header.php';
 .order-card-header-compact h2 {
   font-size: 0.875rem;
   font-weight: 700;
-  color: var(--admin-primary, #173F32);
+  color: var(--admin-navy);
   margin: 0;
   display: flex;
   align-items: center;
@@ -342,7 +356,7 @@ require_once __DIR__ . '/includes/header.php';
   font-size: 0.6875rem;
   text-transform: uppercase;
   font-weight: 700;
-  color: var(--admin-text-muted, #556B60);
+  color: var(--admin-text-muted);
   margin-bottom: 0.25rem;
   display: flex;
   align-items: center;
@@ -351,7 +365,7 @@ require_once __DIR__ . '/includes/header.php';
 
 .pin-pill {
   background: #e2ece7;
-  color: #173F32;
+  color: var(--admin-navy);
   font-weight: 700;
   padding: 1px 5px;
   border-radius: 4px;
@@ -361,12 +375,12 @@ require_once __DIR__ . '/includes/header.php';
 .cust-name {
   font-weight: 700;
   font-size: 0.875rem;
-  color: var(--admin-text-main, #263B30);
+  color: var(--admin-text-main);
   margin-bottom: 0.2rem;
 }
 
 .contact-link {
-  color: #173F32;
+  color: var(--admin-navy);
   text-decoration: none;
   display: inline-flex;
   align-items: center;
@@ -376,11 +390,11 @@ require_once __DIR__ . '/includes/header.php';
 
 .contact-link:hover {
   text-decoration: underline;
-  color: #102D24;
+  color: var(--admin-navy);
 }
 
 .address-text {
-  color: #263B30;
+  color: var(--admin-text-main);
   white-space: pre-line;
   line-height: 1.35;
   font-size: 0.78rem;
@@ -410,7 +424,7 @@ require_once __DIR__ . '/includes/header.php';
   width: 44px;
   height: 44px;
   background: #f8fafc;
-  border: 1px solid var(--admin-border, #D9CDB5);
+  border: 1px solid var(--admin-border);
   border-radius: 5px;
   padding: 2px;
   flex-shrink: 0;
@@ -427,7 +441,7 @@ require_once __DIR__ . '/includes/header.php';
 .item-title {
   font-size: 0.8125rem;
   font-weight: 700;
-  color: var(--admin-text-main, #263B30);
+  color: var(--admin-text-main);
   margin: 0 0 0.15rem 0;
   white-space: nowrap;
   overflow: hidden;
@@ -462,7 +476,7 @@ require_once __DIR__ . '/includes/header.php';
 }
 
 .badge-phone-spec {
-  background: #173F32;
+  background: var(--admin-navy);
   color: #ffffff;
   font-size: 0.65rem;
   padding: 1px 5px;
@@ -471,7 +485,7 @@ require_once __DIR__ . '/includes/header.php';
 
 .item-pricing-text {
   font-size: 0.72rem;
-  color: var(--admin-text-muted, #556B60);
+  color: var(--admin-text-muted);
 }
 
 .item-custom-upload-box {
@@ -486,7 +500,7 @@ require_once __DIR__ . '/includes/header.php';
   width: 38px;
   height: 38px;
   border-radius: 4px;
-  border: 1px solid var(--admin-border, #D9CDB5);
+  border: 1px solid var(--admin-border);
   overflow: hidden;
   display: block;
 }
@@ -521,16 +535,16 @@ require_once __DIR__ . '/includes/header.php';
   display: flex;
   justify-content: space-between;
   align-items: center;
-  color: var(--admin-text-muted, #556B60);
+  color: var(--admin-text-muted);
 }
 
 .grand-total-line {
-  border-top: 1px dashed var(--admin-border, #D9CDB5);
+  border-top: 1px dashed var(--admin-border);
   padding-top: 0.25rem;
   margin-top: 0.15rem;
   font-size: 0.875rem;
   font-weight: 800;
-  color: #173F32;
+  color: var(--admin-navy);
 }
 
 .gateway-box {
@@ -575,20 +589,20 @@ require_once __DIR__ . '/includes/header.php';
 .form-field-compact label {
   font-size: 0.72rem;
   font-weight: 700;
-  color: var(--admin-text-main, #263B30);
+  color: var(--admin-text-main);
 }
 
 .input-compact {
   padding: 0.35rem 0.55rem;
   font-size: 0.78rem;
-  border: 1px solid var(--admin-border, #D9CDB5);
+  border: 1px solid var(--admin-border);
   border-radius: 5px;
   background: #ffffff;
 }
 
 .input-compact:focus {
   outline: none;
-  border-color: var(--admin-primary, #173F32);
+  border-color: var(--admin-primary);
   box-shadow: 0 0 0 2px rgba(23, 63, 50, 0.15);
 }
 
@@ -599,7 +613,7 @@ require_once __DIR__ . '/includes/header.php';
   padding: 0.35rem 0.6rem;
   margin-bottom: 0.5rem;
   font-size: 0.75rem;
-  color: #102D24;
+  color: var(--admin-navy);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -635,11 +649,11 @@ require_once __DIR__ . '/includes/header.php';
 
 .audit-entry-status {
   font-weight: 700;
-  color: var(--admin-primary, #173F32);
+  color: var(--admin-navy);
 }
 
 .audit-entry-date {
-  color: var(--admin-text-muted, #556B60);
+  color: var(--admin-text-muted);
   font-size: 0.6875rem;
 }
 
@@ -650,7 +664,7 @@ require_once __DIR__ . '/includes/header.php';
 }
 
 .audit-entry-meta {
-  color: var(--admin-text-muted, #556B60);
+  color: var(--admin-text-muted);
   font-size: 0.65rem;
 }
 
@@ -743,7 +757,7 @@ require_once __DIR__ . '/includes/header.php';
         <span>Customer & Delivery Details</span>
       </h2>
       <?php if (!empty($order['courier_name']) || !empty($order['tracking_number'])): ?>
-        <span class="badge-status" style="background: #173F32; color: #ffffff; font-size: 0.7rem; padding: 1px 6px;">
+        <span class="badge-status" style="background: var(--admin-navy); color: #ffffff; font-size: 0.7rem; padding: 1px 6px;">
           🚚 <?= e($order['courier_name'] ?: 'Courier') ?> <?= !empty($order['tracking_number']) ? '• AWB: ' . e($order['tracking_number']) : '' ?>
         </span>
       <?php endif; ?>
@@ -792,7 +806,7 @@ require_once __DIR__ . '/includes/header.php';
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
             <span>Ordered Covers (<?= count($orderItems) ?>)</span>
           </h2>
-          <span style="font-size: 0.78rem; font-weight: 700; color: #173F32;"><?= e($order['formatted_subtotal']) ?></span>
+          <span style="font-size: 0.78rem; font-weight: 700; color: var(--admin-primary);"><?= e($order['formatted_subtotal']) ?></span>
         </div>
         <div class="product-items-list">
           <?php foreach ($orderItems as $item): ?>
@@ -813,13 +827,13 @@ require_once __DIR__ . '/includes/header.php';
                     <?= e($item['phone_brand_snapshot']) ?> • <?= e($item['phone_model_snapshot']) ?>
                   </span>
                   <?php if (!empty($item['cover_type_snapshot'])): ?>
-                    <span class="badge-phone-spec" style="background: #173F32; color: #fff; font-weight: 700;">
+                    <span class="badge-phone-spec" style="background: var(--admin-primary); color: #fff; font-weight: 700;">
                       <?= e($item['cover_type_label'] ?? $item['cover_type_snapshot']) ?>
                     </span>
                   <?php endif; ?>
                 </div>
                 <div class="item-pricing-text">
-                  Qty: <strong><?= (int) $item['quantity'] ?></strong> × <?= e($item['formatted_unit_price']) ?> = <strong style="color: #173F32;"><?= e($item['formatted_subtotal']) ?></strong>
+                  Qty: <strong><?= (int) $item['quantity'] ?></strong> × <?= e($item['formatted_unit_price']) ?> = <strong style="color: var(--admin-primary);"><?= e($item['formatted_subtotal']) ?></strong>
                 </div>
               </div>
 
@@ -866,7 +880,32 @@ require_once __DIR__ . '/includes/header.php';
                 <span>Grand Total:</span>
                 <strong style="font-size: 0.95rem;"><?= e($order['formatted_total']) ?></strong>
               </div>
+              <?php if (($order['payment_option'] ?? 'full_prepaid') === 'partial_cod_25'): ?>
+                <?php
+                  $admTot = (float) ($order['total_amount'] ?? 0);
+                  $admAdv = (float) ($order['advance_paid'] ?? 0);
+                  $admAdvPct = ($admTot > 0 && $admAdv > 0) ? (int) round(($admAdv / $admTot) * 100) : (int) site_setting('partial_cod_advance_pct', '25');
+                  $admBalPct = max(0, 100 - $admAdvPct);
+                ?>
+                <div class="summary-line" style="color: #16a34a;">
+                  <span>Advance Paid (<?= $admAdvPct ?>% Online):</span>
+                  <strong><?= format_inr_price($admAdv) ?></strong>
+                </div>
+                <div class="summary-line" style="color: #b45309;">
+                  <span>COD Balance (<?= $admBalPct ?>% Due):</span>
+                  <strong><?= format_inr_price((float) ($order['cod_balance'] ?? 0)) ?></strong>
+                </div>
+                <div class="summary-line">
+                  <span>Delivery Payment:</span>
+                  <strong><?= ($order['delivery_payment_status'] ?? 'cod_pending') === 'cod_collected' ? 'COD Collected' : 'COD Pending' ?></strong>
+                </div>
+              <?php endif; ?>
             </div>
+            <?php if (($order['payment_option'] ?? 'full_prepaid') === 'partial_cod_25'): ?>
+              <div style="grid-column: 1 / -1; background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; padding: 0.55rem 0.75rem; border-radius: 6px; font-size: 0.76rem; line-height: 1.45;">
+                <strong>Partial COD Order:</strong> Confirm your courier (e.g. Shiprocket/Delhivery) supports Partial COD collection of <strong><?= format_inr_price((float) ($order['cod_balance'] ?? 0)) ?></strong> before booking. Do <strong>not</strong> book the full order value (<?= e($order['formatted_total']) ?>) as COD.
+              </div>
+            <?php endif; ?>
 
             <!-- Gateway Details & Authorized Status -->
             <div class="gateway-box">
@@ -891,6 +930,7 @@ require_once __DIR__ . '/includes/header.php';
                 <input type="hidden" name="order_id" value="<?= $orderId ?>">
                 <select name="payment_status" class="input-compact" style="font-size: 0.7rem; padding: 1px 4px; height: 24px;">
                   <option value="paid" <?= ($order['payment_status'] === 'paid') ? 'selected' : '' ?>>Mark Paid</option>
+                  <option value="partially_paid" <?= ($order['payment_status'] === 'partially_paid') ? 'selected' : '' ?>>Partially Paid</option>
                   <option value="pending" <?= ($order['payment_status'] === 'pending') ? 'selected' : '' ?>>Mark Pending</option>
                   <option value="failed" <?= ($order['payment_status'] === 'failed') ? 'selected' : '' ?>>Mark Failed</option>
                   <option value="refunded" <?= ($order['payment_status'] === 'refunded') ? 'selected' : '' ?>>Mark Refunded</option>

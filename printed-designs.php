@@ -139,7 +139,7 @@ include __DIR__ . '/includes/header.php';
 /* Scoped styles for Printed Designs Catalog page adhering to Forest Green + Cream theme */
 .printed-designs-main {
   padding: 1.5rem 0 3rem 0;
-  background-color: var(--color-bg, #F7F3E8);
+  background-color: var(--color-bg, #FFFFFF);
   min-height: 80vh;
 }
 
@@ -158,9 +158,9 @@ include __DIR__ . '/includes/header.php';
   gap: 0.45rem;
   padding: 0.5rem 0.95rem;
   background: var(--color-card, #FFFFFF);
-  border: 1px solid var(--color-border, #D9CDB5);
+  border: 1px solid var(--color-border, #E5E7EB);
   border-radius: 999px;
-  color: var(--color-primary, #173F32);
+  color: var(--color-primary, #0066CC);
   font-size: 0.88rem;
   font-weight: 600;
   text-decoration: none;
@@ -169,15 +169,15 @@ include __DIR__ . '/includes/header.php';
 }
 
 .btn-back-covers:hover {
-  background: var(--color-primary, #173F32);
+  background: var(--color-primary, #0066CC);
   color: #ffffff;
-  border-color: var(--color-primary, #173F32);
+  border-color: var(--color-primary, #0066CC);
 }
 
 /* Device confirmed hero banner */
 .device-confirmed-banner {
   background: var(--color-card, #FFFFFF);
-  border: 1px solid var(--color-border, #D9CDB5);
+  border: 1px solid var(--color-border, #E5E7EB);
   border-radius: 14px;
   padding: 1.25rem 1.5rem;
   margin-bottom: 1.5rem;
@@ -200,7 +200,7 @@ include __DIR__ . '/includes/header.php';
   height: 52px;
   border-radius: 12px;
   background: #f1f5f9;
-  border: 1px solid var(--color-border, #D9CDB5);
+  border: 1px solid var(--color-border, #E5E7EB);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -228,13 +228,13 @@ include __DIR__ . '/includes/header.php';
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--color-primary, #173F32);
+  color: var(--color-primary, #0066CC);
 }
 
 .device-name-heading {
   font-size: 1.35rem;
   font-weight: 800;
-  color: var(--color-primary, #173F32);
+  color: var(--color-primary, #0066CC);
   margin: 0;
   line-height: 1.2;
 }
@@ -255,9 +255,9 @@ include __DIR__ . '/includes/header.php';
 .device-action-pill {
   font-size: 0.82rem;
   font-weight: 600;
-  color: var(--color-primary, #173F32);
+  color: var(--color-primary, #0066CC);
   background: #f0fdf4;
-  border: 1px solid var(--color-border, #D9CDB5);
+  border: 1px solid var(--color-border, #E5E7EB);
   padding: 0.45rem 0.9rem;
   border-radius: 8px;
   text-decoration: none;
@@ -265,7 +265,7 @@ include __DIR__ . '/includes/header.php';
 }
 
 .device-action-pill:hover {
-  background: var(--color-primary, #173F32);
+  background: var(--color-primary, #0066CC);
   color: #ffffff;
 }
 
@@ -284,7 +284,7 @@ include __DIR__ . '/includes/header.php';
 .filter-tabs-title {
   font-size: 0.9rem;
   font-weight: 700;
-  color: var(--color-text, #263B30);
+  color: var(--color-text, #222222);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -305,8 +305,8 @@ include __DIR__ . '/includes/header.php';
   padding: 0.55rem 1rem;
   border-radius: 8px;
   background: var(--color-card, #FFFFFF);
-  border: 1.5px solid var(--color-border, #D9CDB5);
-  color: var(--color-text, #263B30);
+  border: 1.5px solid var(--color-border, #E5E7EB);
+  color: var(--color-text, #222222);
   font-size: 0.86rem;
   font-weight: 600;
   text-decoration: none;
@@ -315,13 +315,13 @@ include __DIR__ . '/includes/header.php';
 }
 
 .cover-filter-link:hover {
-  border-color: var(--color-primary, #173F32);
-  color: var(--color-primary, #173F32);
+  border-color: var(--color-primary, #0066CC);
+  color: var(--color-primary, #0066CC);
 }
 
 .cover-filter-link.active {
-  background: var(--color-primary, #173F32);
-  border-color: var(--color-primary, #173F32);
+  background: var(--color-primary, #0066CC);
+  border-color: var(--color-primary, #0066CC);
   color: #ffffff;
   box-shadow: 0 2px 6px rgba(23, 63, 50, 0.25);
 }
@@ -347,7 +347,7 @@ include __DIR__ . '/includes/header.php';
 
 .design-product-card {
   background: var(--color-card, #FFFFFF);
-  border: 1px solid var(--color-border, #D9CDB5);
+  border: 1px solid var(--color-border, #E5E7EB);
   border-radius: 16px;
   overflow: hidden;
   box-shadow: 0 4px 14px rgba(23, 63, 50, 0.06);
@@ -359,7 +359,7 @@ include __DIR__ . '/includes/header.php';
 .design-product-card:hover {
   transform: translateY(-4px);
   box-shadow: 0 10px 24px rgba(23, 63, 50, 0.12);
-  border-color: var(--color-primary, #173F32);
+  border-color: var(--color-primary, #0066CC);
 }
 
 .design-media-wrapper {
@@ -398,7 +398,7 @@ include __DIR__ . '/includes/header.php';
 }
 
 .code-pill {
-  background: var(--color-primary, #173F32);
+  background: var(--color-primary, #0066CC);
   color: #ffffff;
   font-size: 0.75rem;
   font-weight: 800;
@@ -445,7 +445,7 @@ include __DIR__ . '/includes/header.php';
 .design-title {
   font-size: 1.15rem;
   font-weight: 800;
-  color: var(--color-primary, #173F32);
+  color: var(--color-primary, #0066CC);
   margin: 0 0 0.4rem 0;
   line-height: 1.3;
 }
@@ -463,7 +463,7 @@ include __DIR__ . '/includes/header.php';
   padding: 0;
   margin: 0 0 1rem 0;
   font-size: 0.8rem;
-  color: var(--color-text, #263B30);
+  color: var(--color-text, #222222);
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
@@ -495,7 +495,7 @@ include __DIR__ . '/includes/header.php';
 .design-current-price {
   font-size: 1.4rem;
   font-weight: 800;
-  color: var(--color-primary, #173F32);
+  color: var(--color-primary, #0066CC);
 }
 
 .design-regular-price {
@@ -520,7 +520,7 @@ include __DIR__ . '/includes/header.php';
 .design-qty-wrap {
   display: flex;
   align-items: center;
-  border: 1px solid var(--color-border, #D9CDB5);
+  border: 1px solid var(--color-border, #E5E7EB);
   border-radius: 8px;
   background: #f8fafc;
   overflow: hidden;
@@ -533,7 +533,7 @@ include __DIR__ . '/includes/header.php';
   padding: 0 0.6rem;
   font-size: 1rem;
   font-weight: 700;
-  color: var(--color-text, #263B30);
+  color: var(--color-text, #222222);
   cursor: pointer;
   height: 100%;
   display: flex;
@@ -552,13 +552,13 @@ include __DIR__ . '/includes/header.php';
   background: transparent;
   font-size: 0.92rem;
   font-weight: 700;
-  color: var(--color-text, #263B30);
+  color: var(--color-text, #222222);
   outline: none;
 }
 
 .btn-add-printed-cart {
   flex-grow: 1;
-  background: var(--color-primary, #173F32);
+  background: var(--color-primary, #0066CC);
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -582,7 +582,7 @@ include __DIR__ . '/includes/header.php';
 /* Empty state */
 .no-compat-banner {
   background: var(--color-card, #FFFFFF);
-  border: 1px solid var(--color-border, #D9CDB5);
+  border: 1px solid var(--color-border, #E5E7EB);
   border-radius: 16px;
   padding: 3rem 2rem;
   text-align: center;
@@ -597,7 +597,7 @@ include __DIR__ . '/includes/header.php';
 .no-compat-title {
   font-size: 1.4rem;
   font-weight: 800;
-  color: var(--color-primary, #173F32);
+  color: var(--color-primary, #0066CC);
   margin: 0 0 0.5rem 0;
 }
 
@@ -641,7 +641,7 @@ include __DIR__ . '/includes/header.php';
 
       <nav class="breadcrumb-nav" aria-label="Breadcrumb">
         <ol class="breadcrumb-list">
-          <li class="breadcrumb-item"><a href="index.php">Home</a></li>
+          <li class="breadcrumb-item"><a href="shop.php">Home</a></li>
           <li class="breadcrumb-separator">/</li>
           <li class="breadcrumb-item"><a href="brands.php?flow=printed">Printed Covers</a></li>
           <li class="breadcrumb-separator">/</li>
@@ -659,7 +659,7 @@ include __DIR__ . '/includes/header.php';
           <?php if ($brandLogo): ?>
             <img src="<?= e($brandLogo) ?>" alt="<?= e($matchedBrand) ?> Logo" loading="eager">
           <?php else: ?>
-            <strong style="color: #173F32; font-size: 1.1rem;"><?= e(substr($matchedBrand, 0, 2)) ?></strong>
+            <strong style="color: #0066CC; font-size: 1.1rem;"><?= e(substr($matchedBrand, 0, 2)) ?></strong>
           <?php endif; ?>
         </div>
 
@@ -742,7 +742,7 @@ include __DIR__ . '/includes/header.php';
               class="cover-filter-link <?= $isActiveTab ? 'active' : '' ?>"
               role="tab"
             >
-              <span class="badge-code"><?= e($cCode) ?></span>
+              <span class="badge-code" style="display: none;"><?= e($cCode) ?></span>
               <span><?= e($ct['product_name']) ?></span>
             </a>
           <?php endforeach; ?>
@@ -768,7 +768,6 @@ include __DIR__ . '/includes/header.php';
               <!-- Card Media / Preview -->
               <div class="design-media-wrapper">
                 <div class="design-badge-overlay">
-                  <span class="code-pill"><?= e($coverCode) ?></span>
                   <span class="fit-guarantee-pill">
                     <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                     100% Fit

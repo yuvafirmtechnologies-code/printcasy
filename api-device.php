@@ -339,10 +339,23 @@ function match_model_in_catalogue(string $hintBrand, string $rawName, array $bra
  * Handle user model selection. Persists to session and cookie.
  */
 function handle_select_phone(): void {
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+        http_response_code(405);
+        echo json_encode(['status' => 'error', 'message' => 'Method Not Allowed.']);
+        exit;
+    }
+
     $rawInput = file_get_contents('php://input');
     $input = json_decode($rawInput, true);
     if (!is_array($input)) {
         $input = $_POST;
+    }
+
+    $csrfToken = (string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? $input['_csrf_token'] ?? $_POST['_csrf_token'] ?? '');
+    if (!verify_csrf_token($csrfToken)) {
+        http_response_code(403);
+        echo json_encode(['status' => 'error', 'message' => 'CSRF validation failed.']);
+        exit;
     }
 
     $brand = trim((string)($input['brand'] ?? ''));
@@ -382,6 +395,21 @@ function handle_select_phone(): void {
  * Clear customer's selected phone model.
  */
 function handle_clear_phone(): void {
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+        http_response_code(405);
+        echo json_encode(['status' => 'error', 'message' => 'Method Not Allowed.']);
+        exit;
+    }
+
+    $rawInput = file_get_contents('php://input');
+    $input = json_decode($rawInput, true);
+    $csrfToken = (string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? (is_array($input) ? ($input['_csrf_token'] ?? '') : '') ?? $_POST['_csrf_token'] ?? '');
+    if (!verify_csrf_token($csrfToken)) {
+        http_response_code(403);
+        echo json_encode(['status' => 'error', 'message' => 'CSRF validation failed.']);
+        exit;
+    }
+
     clear_selected_phone();
     echo json_encode([
         'status'  => 'success',

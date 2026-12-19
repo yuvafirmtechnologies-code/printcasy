@@ -18,7 +18,7 @@ $reportType = $_GET['type'] ?? 'daily';
 // Handle CSV Export
 if (isset($_GET['export']) && $_GET['export'] === 'csv') {
     header('Content-Type: text/csv; charset=utf-8');
-    header('Content-Disposition: attachment; filename="covercraft_' . $reportType . '_report_' . date('Ymd_His') . '.csv"');
+    header('Content-Disposition: attachment; filename="printcasy_' . $reportType . '_report_' . date('Ymd_His') . '.csv"');
 
     $out = fopen('php://output', 'w');
 
@@ -128,7 +128,7 @@ $statusDistribution = $statusStmt->fetchAll(PDO::FETCH_ASSOC);
 $payStmt = $pdo->query("SELECT payment_status, COUNT(*) AS count, COALESCE(SUM(total_amount), 0) AS amount FROM `orders` GROUP BY payment_status");
 $payDistribution = $payStmt->fetchAll(PDO::FETCH_ASSOC);
 
-$pageTitle = 'Reports & Sales Analytics — CoverCraft Admin';
+$pageTitle = 'Reports & Sales Analytics — PRINTCASY Admin';
 require_once __DIR__ . '/includes/header.php';
 ?>
 
@@ -171,16 +171,10 @@ require_once __DIR__ . '/includes/header.php';
 </div>
 
 <!-- Report Navigation Tabs -->
-<div style="display: flex; gap: 0.5rem; border-bottom: 2px solid var(--admin-border); margin-bottom: 1.5rem;">
-  <a href="reports.php?type=daily" class="sidebar-link <?= ($reportType === 'daily') ? 'active' : '' ?>" style="border-radius: 6px 6px 0 0; background: <?= ($reportType === 'daily') ? '#0f172a' : '#ffffff' ?>; color: <?= ($reportType === 'daily') ? '#ffffff' : '#475569' ?>; border: 1px solid var(--admin-border); border-bottom: none;">
-    <span>Daily Sales Report</span>
-  </a>
-  <a href="reports.php?type=monthly" class="sidebar-link <?= ($reportType === 'monthly') ? 'active' : '' ?>" style="border-radius: 6px 6px 0 0; background: <?= ($reportType === 'monthly') ? '#0f172a' : '#ffffff' ?>; color: <?= ($reportType === 'monthly') ? '#ffffff' : '#475569' ?>; border: 1px solid var(--admin-border); border-bottom: none;">
-    <span>Monthly Sales Report</span>
-  </a>
-  <a href="reports.php?type=products" class="sidebar-link <?= ($reportType === 'products') ? 'active' : '' ?>" style="border-radius: 6px 6px 0 0; background: <?= ($reportType === 'products') ? '#0f172a' : '#ffffff' ?>; color: <?= ($reportType === 'products') ? '#ffffff' : '#475569' ?>; border: 1px solid var(--admin-border); border-bottom: none;">
-    <span>Product-Wise Sales</span>
-  </a>
+<div class="admin-tabs" role="tablist" aria-label="Report Views">
+  <a href="reports.php?type=daily" class="admin-tab <?= ($reportType === 'daily') ? 'active' : '' ?>">Daily Sales Report</a>
+  <a href="reports.php?type=monthly" class="admin-tab <?= ($reportType === 'monthly') ? 'active' : '' ?>">Monthly Sales Report</a>
+  <a href="reports.php?type=products" class="admin-tab <?= ($reportType === 'products') ? 'active' : '' ?>">Product-Wise Sales</a>
 </div>
 
 <!-- Active Table Content -->
@@ -278,13 +272,14 @@ require_once __DIR__ . '/includes/header.php';
 <?php endif; ?>
 
 <!-- Distribution Breakdowns Grid -->
-<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 1.5rem;">
+<div class="admin-grid-2" style="margin-top: 1.5rem;">
   <!-- Order Status Breakdown -->
   <div class="admin-card">
     <div class="admin-card-header">
       <h2 class="admin-card-title">Order Status Distribution</h2>
     </div>
     <div class="admin-card-body" style="padding: 0;">
+      <div class="admin-table-responsive">
       <table class="admin-table">
         <thead>
           <tr><th>Status</th><th style="text-align: right;">Count</th></tr>
@@ -298,6 +293,7 @@ require_once __DIR__ . '/includes/header.php';
           <?php endforeach; ?>
         </tbody>
       </table>
+      </div>
     </div>
   </div>
 
@@ -307,6 +303,7 @@ require_once __DIR__ . '/includes/header.php';
       <h2 class="admin-card-title">Payment Status Breakdown</h2>
     </div>
     <div class="admin-card-body" style="padding: 0;">
+      <div class="admin-table-responsive">
       <table class="admin-table">
         <thead>
           <tr><th>Payment Status</th><th>Count</th><th style="text-align: right;">Total Amount</th></tr>
@@ -321,6 +318,7 @@ require_once __DIR__ . '/includes/header.php';
           <?php endforeach; ?>
         </tbody>
       </table>
+      </div>
     </div>
   </div>
 </div>

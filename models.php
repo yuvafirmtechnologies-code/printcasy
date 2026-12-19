@@ -17,6 +17,7 @@ require_once __DIR__ . '/includes/functions.php';
 
 start_secure_session();
 ensure_storage_directories();
+enforce_feature_enabled('feature_model_selection', 'Phone model selection is currently disabled.');
 
 // Flow mode: default to 'custom' (printed preserved for future use)
 $flow = trim($_GET['flow'] ?? 'custom');

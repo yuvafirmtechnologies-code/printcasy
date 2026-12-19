@@ -1,6 +1,6 @@
 <?php
 /**
- * CoverCraft - Admin Layout Footer Component (Phase 5)
+ * PRINTCASY - Admin Layout Footer Component (Phase 1)
  */
 
 declare(strict_types=1);

@@ -12,6 +12,29 @@ require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/includes/functions.php';
 
 start_secure_session();
+enforce_feature_enabled('feature_cart', 'Shopping cart is currently disabled.');
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['coupon_action'])) {
+    if (!verify_csrf_token($_POST['_csrf_token'] ?? '')) {
+        $_SESSION['flash_error'] = 'Invalid security token. Please refresh and try again.';
+    } elseif ($_POST['coupon_action'] === 'remove_coupon') {
+        unset($_SESSION['applied_coupon_code']);
+        $_SESSION['flash_success'] = 'Coupon removed.';
+    } elseif ($_POST['coupon_action'] === 'apply_coupon') {
+        $itemsTmp = get_cart_items();
+        $subTmp = 0.0;
+        foreach ($itemsTmp as $it) $subTmp += (float) $it['subtotal'];
+        $res = validate_coupon_code((string) ($_POST['coupon_code'] ?? ''), $subTmp);
+        if ($res['valid']) {
+            $_SESSION['applied_coupon_code'] = $res['code'];
+            $_SESSION['flash_success'] = "Coupon '{$res['code']}' applied (-" . format_inr_price($res['discount']) . ").";
+        } else {
+            $_SESSION['flash_error'] = $res['error'] ?? 'Invalid coupon code.';
+        }
+    }
+    header('Location: cart.php');
+    exit;
+}
 
 $pageTitle = 'Shopping Cart — PRINTCASY';
 $pageDescription = 'Review your customized mobile back covers, verify your phone models and uploaded photos, and prepare for checkout.';
@@ -34,7 +57,7 @@ include __DIR__ . '/includes/header.php';
       <!-- Breadcrumbs -->
       <nav class="breadcrumb-nav" aria-label="Breadcrumb">
         <ol class="breadcrumb-list">
-          <li class="breadcrumb-item"><a href="index.php">Home</a></li>
+          <li class="breadcrumb-item"><a href="shop.php">Home</a></li>
           <li class="breadcrumb-separator">/</li>
           <li class="breadcrumb-item active" aria-current="page">Shopping Cart</li>
         </ol>
@@ -49,7 +72,7 @@ include __DIR__ . '/includes/header.php';
           </p>
         </div>
         <?php if ($cartCount > 0): ?>
-          <a href="index.php#catalog" class="secondary-btn continue-shopping-header-btn">
+          <a href="shop.php#catalog" class="secondary-btn continue-shopping-header-btn">
             <span>← Continue Shopping</span>
           </a>
         <?php endif; ?>
@@ -148,7 +171,7 @@ include __DIR__ . '/includes/header.php';
 
                         <h2 class="item-title">
                           <?php if (!empty($item['is_custom'])): ?>
-                            <a href="customize.php?brand=<?= urlencode($item['phone_brand']) ?>&model=<?= urlencode($item['phone_model']) ?>">
+                            <a href="customize.php?brand=<?= urlencode($item['phone_brand']) ?>&model=<?= urlencode($item['phone_model']) ?>&cover_type=<?= urlencode($item['cover_type'] ?? '') ?>">
                               <?= e($item['product_name']) ?>
                             </a>
                           <?php else: ?>
@@ -163,8 +186,13 @@ include __DIR__ . '/includes/header.php';
                           <span class="spec-label">Compatible Phone:</span>
                           <span class="spec-value"><strong><?= e($item['phone_brand']) ?></strong> <?= e($item['phone_model']) ?></span>
                           <?php if (!empty($item['cover_type'])): ?>
-                            <span class="cover-type-cart-badge" style="background: #173F32; color: #fff; font-size: 0.72rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 4px;">
+                            <span class="cover-type-cart-badge" style="background: #0066CC; color: #fff; font-size: 0.72rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 4px;">
                               <?= e($item['cover_type_label'] ?? $item['cover_type']) ?>
+                            </span>
+                          <?php endif; ?>
+                          <?php if (($item['product_status'] ?? 'active') !== 'active'): ?>
+                            <span style="background: #FEE2E2; color: #DC2626; font-size: 0.72rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 4px;">
+                              Currently Unavailable — Please Remove
                             </span>
                           <?php endif; ?>
                         </div>
@@ -182,7 +210,7 @@ include __DIR__ . '/includes/header.php';
                         <div class="item-actions">
                           <?php if (!empty($item['is_custom'])): ?>
                             <a 
-                              href="customize.php?brand=<?= urlencode($item['phone_brand']) ?>&model=<?= urlencode($item['phone_model']) ?>" 
+                              href="customize.php?brand=<?= urlencode($item['phone_brand']) ?>&model=<?= urlencode($item['phone_model']) ?>&cover_type=<?= urlencode($item['cover_type'] ?? '') ?>" 
                               class="action-link edit-link"
                               title="Re-customize or change photo"
                             >
@@ -307,10 +335,37 @@ include __DIR__ . '/includes/header.php';
                   </span>
                 </div>
 
+                <?php if (!empty($totals['coupon_code']) && $totals['discount_amount'] > 0): ?>
+                  <div class="summary-row" style="color: #16A34A; font-weight: 700;">
+                    <span class="summary-label">Coupon (<?= e($totals['coupon_code']) ?>):</span>
+                    <span class="summary-val">-<?= e($totals['formatted_discount']) ?></span>
+                  </div>
+                <?php endif; ?>
+
                 <div class="summary-row">
                   <span class="summary-label">GST (Taxes Included):</span>
                   <span class="summary-val text-muted">₹0.00</span>
                 </div>
+
+                <?php if (is_feature_enabled('feature_coupons', true)): ?>
+                  <div style="margin: 0.75rem 0; padding-top: 0.75rem; border-top: 1px dashed #E5E7EB;">
+                    <?php if (!empty($totals['coupon_code'])): ?>
+                      <form method="POST" action="cart.php" style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;">
+                        <input type="hidden" name="_csrf_token" value="<?= csrf_token() ?>">
+                        <input type="hidden" name="coupon_action" value="remove_coupon">
+                        <span style="font-size: 0.8rem; color: #16A34A; font-weight: 700;">✓ <?= e($totals['coupon_code']) ?> applied</span>
+                        <button type="submit" class="secondary-btn btn-sm" style="font-size: 0.75rem; padding: 0.25rem 0.55rem;">Remove</button>
+                      </form>
+                    <?php else: ?>
+                      <form method="POST" action="cart.php" style="display: flex; gap: 0.45rem;">
+                        <input type="hidden" name="_csrf_token" value="<?= csrf_token() ?>">
+                        <input type="hidden" name="coupon_action" value="apply_coupon">
+                        <input type="text" name="coupon_code" placeholder="Coupon code" class="form-input" style="flex: 1; min-width: 0; padding: 0.4rem 0.6rem; font-size: 0.82rem;">
+                        <button type="submit" class="secondary-btn btn-sm" style="padding: 0.4rem 0.75rem; font-size: 0.82rem;">Apply</button>
+                      </form>
+                    <?php endif; ?>
+                  </div>
+                <?php endif; ?>
 
                 <div class="summary-divider"></div>
 

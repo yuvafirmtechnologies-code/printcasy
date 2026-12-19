@@ -17,6 +17,7 @@ require_once __DIR__ . '/includes/functions.php';
 require_once __DIR__ . '/includes/RazorpayService.php';
 
 start_secure_session();
+enforce_feature_enabled('feature_checkout', 'Checkout is currently disabled by the store administrator.');
 
 // Ensure only POST requests are accepted
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -66,6 +67,17 @@ if (empty($cartItems)) {
     exit;
 }
 
+foreach ($cartItems as $ci) {
+    if (($ci['product_status'] ?? 'active') !== 'active') {
+        http_response_code(400);
+        echo json_encode([
+            'success' => false,
+            'error'   => "'{$ci['product_name']}' is currently unavailable. Please remove or replace it in your cart."
+        ]);
+        exit;
+    }
+}
+
 $cartTotals = get_cart_totals();
 if ($cartTotals['total_amount'] <= 0) {
     http_response_code(400);
@@ -84,9 +96,10 @@ if (strlen($customerName) < 2 || strlen($customerName) > 150) {
     $errors['customer_name'] = 'Please enter your full name (at least 2 characters).';
 }
 
+$emailRequired = is_feature_enabled('checkout_email_required', false);
 $email = trim(strtolower($inputData['email'] ?? ''));
-if (!validate_email($email)) {
-    $errors['email'] = 'Please enter a valid email address.';
+if (($emailRequired && $email === '') || ($email !== '' && !validate_email($email))) {
+    $errors['email'] = $emailRequired ? 'Please enter a valid email address.' : 'Please enter a valid email address or leave it blank.';
 }
 
 $phone = trim($inputData['phone'] ?? '');
@@ -105,7 +118,11 @@ if (strlen($street) < 3 || strlen($street) > 200) {
     $errors['street'] = 'Please enter your Street, Locality, or Area.';
 }
 
+$landmarkRequired = is_feature_enabled('checkout_landmark_required', false);
 $landmark = sanitize_text($inputData['landmark'] ?? '');
+if ($landmarkRequired && strlen($landmark) < 2) {
+    $errors['landmark'] = 'Please enter a nearby landmark.';
+}
 
 $city = sanitize_text($inputData['city'] ?? '');
 if (strlen($city) < 2 || strlen($city) > 100) {
@@ -133,9 +150,18 @@ if (!empty($errors)) {
     exit;
 }
 
-// 5. Check Razorpay Service readiness
+// 5. Check Razorpay Service readiness & admin payment toggles
+if (!is_feature_enabled('razorpay_enabled', true)) {
+    http_response_code(403);
+    echo json_encode([
+        'success' => false,
+        'error'   => 'Online payments are currently disabled by the store administrator.'
+    ]);
+    exit;
+}
 $razorpay = new RazorpayService();
 if (!$razorpay->isConfigured()) {
+    error_log('PRINTCASY Razorpay config check failed: ' . json_encode($razorpay->getDiagnosticStatus()));
     http_response_code(500);
     echo json_encode([
         'success' => false,
@@ -145,6 +171,24 @@ if (!$razorpay->isConfigured()) {
 }
 
 try {
+    $paymentOption = trim((string) ($inputData['payment_option'] ?? 'full_prepaid'));
+    if ($paymentOption !== 'partial_cod_25') {
+        $paymentOption = 'full_prepaid';
+    }
+    if ($paymentOption === 'full_prepaid' && !is_feature_enabled('payment_full_online_enabled', true)) {
+        http_response_code(403);
+        echo json_encode(['success' => false, 'error' => '100% online payment option is currently disabled.']);
+        exit;
+    }
+    if ($paymentOption === 'partial_cod_25' && !is_feature_enabled('payment_partial_cod_enabled', true)) {
+        http_response_code(403);
+        echo json_encode(['success' => false, 'error' => 'Partial COD option is currently disabled.']);
+        exit;
+    }
+
+    // Recompute authoritative cart totals for the selected payment option (includes COD fee if applicable)
+    $cartTotals = get_cart_totals(null, $paymentOption);
+
     // 6. Create internal pending order in MySQL
     $customerData = [
         'customer_id' => !empty($_SESSION['customer_id']) ? (int) $_SESSION['customer_id'] : null,
@@ -162,16 +206,25 @@ try {
         'pincode'  => $pincode
     ];
 
-    $createdOrder = create_pending_order($customerData, $deliveryData, $cartTotals, $cartItems);
+    $createdOrder = create_pending_order($customerData, $deliveryData, $cartTotals, $cartItems, $paymentOption);
     $orderId = (int) $createdOrder['order_id'];
     $orderNumber = $createdOrder['order_number'];
+    $onlinePayable = (float) $createdOrder['online_amount'];
+    $codBalance = (float) $createdOrder['cod_balance'];
+    $advPct = (int) ($createdOrder['advance_pct'] ?? 25);
 
-    // 7. Create Razorpay order via API
-    $amountInPaise = inr_to_paise((float) $cartTotals['total_amount']);
+    require_once __DIR__ . '/includes/EmailService.php';
+    notify_order_event($orderId, 'order_placed');
+
+    // 7. Create Razorpay order via API for authoritative online amount (100% or 25% advance)
+    $amountInPaise = inr_to_paise($onlinePayable);
     $receipt = 'rcpt_' . substr(str_replace('-', '', $orderNumber), 0, 32);
 
     $notes = [
         'order_number'   => $orderNumber,
+        'payment_option' => $paymentOption,
+        'order_total'    => number_format((float) $cartTotals['total_amount'], 2, '.', ''),
+        'cod_balance'    => number_format($codBalance, 2, '.', ''),
         'customer_name'  => $customerName,
         'customer_phone' => $customerData['phone'],
         'customer_email' => $email,
@@ -187,7 +240,7 @@ try {
     $razorpayOrderId = (string) $rzpOrder['id'];
 
     // 8. Record payment record in MySQL payments table
-    record_pending_payment($orderId, $razorpayOrderId, (float) $cartTotals['total_amount'], 'INR');
+    record_pending_payment($orderId, $razorpayOrderId, $onlinePayable, 'INR');
 
     // Store active checkout context in session
     $_SESSION['active_checkout'] = [
@@ -195,6 +248,7 @@ try {
         'order_number'      => $orderNumber,
         'razorpay_order_id' => $razorpayOrderId,
         'amount_paise'      => $amountInPaise,
+        'payment_option'    => $paymentOption,
         'created_at'        => time()
     ];
 
@@ -202,6 +256,10 @@ try {
         $_SESSION['authorized_orders'] = [];
     }
     $_SESSION['authorized_orders'][(int) $orderId] = true;
+
+    $orderDesc = ($paymentOption === 'partial_cod_25')
+        ? "{$advPct}% Advance for Order {$orderNumber} (COD Balance: ₹" . number_format($codBalance, 2) . ")"
+        : "Order {$orderNumber} ({$cartTotals['item_count']} item" . ($cartTotals['item_count'] > 1 ? 's' : '') . ")";
 
     // 9. Respond with verified parameters for the frontend Razorpay Checkout modal
     echo json_encode([
@@ -212,8 +270,11 @@ try {
         'currency'              => 'INR',
         'order_id'              => $orderId,
         'order_number'          => $orderNumber,
+        'payment_option'        => $paymentOption,
+        'online_amount'         => $onlinePayable,
+        'cod_balance'           => $codBalance,
         'store_name'            => APP_NAME,
-        'order_description'     => "Order {$orderNumber} ({$cartTotals['item_count']} item" . ($cartTotals['item_count'] > 1 ? 's' : '') . ")",
+        'order_description'     => $orderDesc,
         'prefill'               => [
             'name'    => $customerName,
             'email'   => $email,

@@ -182,10 +182,15 @@
 
     // Sync with server session & cookie
     try {
+      const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+      const csrfToken = csrfMeta ? csrfMeta.getAttribute("content") : "";
       await fetch("api-device.php?action=select", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ brand, model })
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": csrfToken
+        },
+        body: JSON.stringify({ brand, model, _csrf_token: csrfToken })
       });
     } catch (err) {
       console.warn("Server device sync warning:", err);
@@ -198,7 +203,7 @@
       const path = window.location.pathname;
       const targetUrl = `covers.php?brand=${encodeURIComponent(brand)}&model=${encodeURIComponent(model)}&flow=custom`;
 
-      if (path.includes("covers.php") || path.includes("product.php") || path.endsWith("/") || path.includes("index.php") || path.includes("models.php")) {
+      if (path.includes("covers.php") || path.includes("product.php") || path.endsWith("/") || path.includes("shop.php") || path.includes("models.php")) {
         setTimeout(() => {
           window.location.href = targetUrl;
         }, 300);
@@ -211,7 +216,16 @@
     updateUIWithSelectedPhone(null);
 
     try {
-      await fetch("api-device.php?action=clear", { method: "POST" });
+      const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+      const csrfToken = csrfMeta ? csrfMeta.getAttribute("content") : "";
+      await fetch("api-device.php?action=clear", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": csrfToken
+        },
+        body: JSON.stringify({ _csrf_token: csrfToken })
+      });
     } catch (err) {
       console.warn("Server clear device sync warning:", err);
     }
@@ -249,7 +263,7 @@
   async function runDeviceDetection() {
     // Show automatic phone detection ONLY on the homepage (index page)
     const currentPath = window.location.pathname.toLowerCase();
-    const isHomePage = currentPath.endsWith("index.php") || currentPath === "/" || currentPath.endsWith("/") || currentPath.endsWith("/index");
+    const isHomePage = currentPath.endsWith("shop.php") || currentPath.endsWith("/shop") || currentPath === "/" || currentPath.endsWith("/");
     if (!isHomePage) {
       return;
     }
@@ -660,7 +674,7 @@
           if (brandsSec) {
             brandsSec.scrollIntoView({ behavior: "smooth" });
           } else {
-            window.location.href = "index.php#brands";
+            window.location.href = "shop.php#brands";
           }
         }
       });
@@ -696,7 +710,7 @@
 
     // 3. Run background smart detection if no model chosen yet (HOMEPAGE ONLY)
     const currentPath = window.location.pathname.toLowerCase();
-    const isHomePage = currentPath.endsWith("index.php") || currentPath === "/" || currentPath.endsWith("/") || currentPath.endsWith("/index");
+    const isHomePage = currentPath.endsWith("shop.php") || currentPath.endsWith("/shop") || currentPath === "/" || currentPath.endsWith("/");
     if (isHomePage) {
       runDeviceDetection();
     }

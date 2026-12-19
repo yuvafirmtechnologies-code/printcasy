@@ -1,23 +1,64 @@
 /**
- * CoverCraft - Admin Dashboard Client-side Interactivity (Phase 5)
+ * PRINTCASY - Admin Dashboard Client-side Interactivity (Phase 1)
  */
 
 document.addEventListener('DOMContentLoaded', function() {
-  // 1. Mobile Sidebar Toggle
+  // 1. Mobile & Tablet Off-Canvas Sidebar Toggle with Backdrop
   const sidebar = document.querySelector('.admin-sidebar');
+  const backdrop = document.getElementById('adminSidebarBackdrop');
   const toggleBtn = document.querySelector('.mobile-menu-toggle');
+  const closeSidebarBtn = document.getElementById('sidebarCloseBtn');
+
+  function openSidebar() {
+    if (!sidebar) return;
+    sidebar.classList.add('open');
+    if (backdrop) backdrop.classList.add('active');
+    if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'true');
+  }
+
+  function closeSidebar() {
+    if (!sidebar) return;
+    sidebar.classList.remove('open');
+    if (backdrop) backdrop.classList.remove('active');
+    if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
+  }
 
   if (toggleBtn && sidebar) {
     toggleBtn.addEventListener('click', function() {
-      sidebar.classList.toggle('open');
-    });
-
-    document.addEventListener('click', function(e) {
-      if (sidebar.classList.contains('open') && !sidebar.contains(e.target) && !toggleBtn.contains(e.target)) {
-        sidebar.classList.remove('open');
+      if (sidebar.classList.contains('open')) {
+        closeSidebar();
+      } else {
+        openSidebar();
       }
     });
   }
+
+  if (closeSidebarBtn) {
+    closeSidebarBtn.addEventListener('click', closeSidebar);
+  }
+
+  if (backdrop) {
+    backdrop.addEventListener('click', closeSidebar);
+  }
+
+  if (sidebar) {
+    sidebar.querySelectorAll('.sidebar-link').forEach(function(link) {
+      link.addEventListener('click', function() {
+        if (window.innerWidth <= 991) {
+          closeSidebar();
+        }
+      });
+    });
+  }
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      closeSidebar();
+      document.querySelectorAll('.admin-modal-overlay.active').forEach(function(modal) {
+        modal.classList.remove('active');
+      });
+    }
+  });
 
   // 2. Generic Modal Open/Close Triggers
   document.querySelectorAll('[data-modal-target]').forEach(trigger => {

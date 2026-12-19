@@ -87,7 +87,7 @@ include __DIR__ . '/includes/header.php';
               Found <?= count($searchResults['brands']) ?> <?= count($searchResults['brands']) === 1 ? 'brand' : 'brands' ?> and <?= count($searchResults['models']) ?> <?= count($searchResults['models']) === 1 ? 'model' : 'models' ?>.
             </p>
             <div class="search-reset-row">
-              <a href="index.php" class="secondary-btn clear-search-action-btn">✕ Back to Home</a>
+              <a href="shop.php" class="secondary-btn clear-search-action-btn">✕ Back to Home</a>
             </div>
           </div>
 
@@ -152,16 +152,15 @@ include __DIR__ . '/includes/header.php';
 
     <?php else: ?>
 
+      <?php if (is_feature_enabled('feature_promo_banner', true)): ?>
       <!-- ================================================================= -->
-      <!-- 1. CUSTOMIZE PROMOTIONAL BANNER (PrintShoppy-inspired simplicity) -->
+      <!-- 1. CUSTOMIZE PROMOTIONAL BANNER (Clean Blue & White)              -->
       <!-- ================================================================= -->
       <section class="pc-home-hero-section" aria-label="Customize Your Phone Cover">
         <div class="site-container">
-          <a href="brands.php?flow=custom" class="pc-hero-banner" id="bannerCustom" aria-label="Customize Now - Turn your favourite photo into a personalised phone case">
+          <a href="<?= e(site_setting('hero_cta_link', 'brands.php?flow=custom')) ?>" class="pc-hero-banner" id="bannerCustom" aria-label="Customize Now - Turn your favourite photo into a personalised phone case">
             <div class="pc-hero-banner-content">
-              <span class="pc-hero-kicker">PRINTCASY • YOUR STYLE YOUR CASE</span>
-              <h1 class="pc-hero-title">YOUR PHOTO. YOUR STYLE. YOUR CASE.</h1>
-              <p class="pc-hero-subtitle">Turn your favourite photo into a personalised phone case.</p>
+              <span class="pc-hero-kicker"><?= e(site_setting('hero_kicker', 'PRINTCASY • YOUR STYLE YOUR CASE')) ?></span>
               <div class="pc-hero-banner-media">
                 <img 
                   src="assets/images/Customise%20Your%20Phone%20Case.png" 
@@ -171,7 +170,7 @@ include __DIR__ . '/includes/header.php';
                 >
               </div>
               <span class="pc-hero-cta">
-                <span>CUSTOMIZE NOW</span>
+                <span><?= e(site_setting('hero_cta_text', 'CUSTOMIZE NOW')) ?></span>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <line x1="5" y1="12" x2="19" y2="12"></line>
                   <polyline points="12 5 19 12 12 19"></polyline>
@@ -181,6 +180,7 @@ include __DIR__ . '/includes/header.php';
           </a>
         </div>
       </section>
+      <?php endif; ?>
 
     <?php endif; ?>
 
