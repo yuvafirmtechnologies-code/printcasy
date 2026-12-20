@@ -5,7 +5,7 @@
 # =========================================================================
 
 # 1. Primary storefront entry point & disable directory browsing/CGI execution
-DirectoryIndex shop.php index.php index.html
+DirectoryIndex index.php index.html shop.php
 Options -Indexes -ExecCGI
 
 # 2. Block access to hidden files and directories (dotfiles like .env, .git, etc.)
