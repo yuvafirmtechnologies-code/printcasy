@@ -200,7 +200,7 @@ function enforce_feature_enabled(string $featureKey, string $disabledMessage = '
     }
     $pageTitle = 'Feature Unavailable | PRINTCASY';
     include ROOT_PATH . '/includes/header.php';
-    echo '<main class="site-main"><div class="site-container" style="padding: 3rem 1rem; text-align: center;"><div style="background: #fff; border: 1px solid #E5E7EB; border-radius: 12px; padding: 2rem; max-width: 520px; margin: 0 auto;"><h1 style="color: #0B1F3A; font-size: 1.35rem; margin-top: 0;">Feature Temporarily Unavailable</h1><p style="color: #6B7280;">' . htmlspecialchars($disabledMessage, ENT_QUOTES, 'UTF-8') . '</p><a href="shop.php" class="primary-btn" style="margin-top: 1rem; display: inline-flex;">Return Home</a></div></div></main>';
+    echo '<main class="site-main"><div class="site-container" style="padding: 3rem 1rem; text-align: center;"><div style="background: #fff; border: 1px solid #E5E7EB; border-radius: 12px; padding: 2rem; max-width: 520px; margin: 0 auto;"><h1 style="color: #0B1F3A; font-size: 1.35rem; margin-top: 0;">Feature Temporarily Unavailable</h1><p style="color: #6B7280;">' . htmlspecialchars($disabledMessage, ENT_QUOTES, 'UTF-8') . '</p><a href="index.php" class="primary-btn" style="margin-top: 1rem; display: inline-flex;">Return Home</a></div></div></main>';
     include ROOT_PATH . '/includes/footer.php';
     exit;
 }

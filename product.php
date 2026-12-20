@@ -38,7 +38,7 @@ if (!$product) {
           <h1>Cover Not Found</h1>
           <p>We couldn't locate the cover style you were searching for. It may have been renamed or moved.</p>
           <div class="error-actions">
-            <a href="shop.php#catalog" class="primary-btn">
+            <a href="index.php#catalog" class="primary-btn">
               <span>← Back to All Covers</span>
             </a>
           </div>
@@ -156,7 +156,7 @@ include __DIR__ . '/includes/header.php';
       <!-- Breadcrumbs -->
       <nav class="breadcrumb-nav" aria-label="Breadcrumb">
         <ol class="breadcrumb-list">
-          <li class="breadcrumb-item"><a href="shop.php">Home</a></li>
+          <li class="breadcrumb-item"><a href="index.php">Home</a></li>
           <?php if (!empty($selectedBrand)): ?>
             <li class="breadcrumb-separator">/</li>
             <li class="breadcrumb-item"><a href="models.php?brand=<?= urlencode($selectedBrand) ?>"><?= e($selectedBrand) ?></a></li>
@@ -166,7 +166,7 @@ include __DIR__ . '/includes/header.php';
             <?php endif; ?>
           <?php else: ?>
             <li class="breadcrumb-separator">/</li>
-            <li class="breadcrumb-item"><a href="shop.php#catalog">All Covers</a></li>
+            <li class="breadcrumb-item"><a href="index.php#catalog">All Covers</a></li>
           <?php endif; ?>
           <li class="breadcrumb-separator">/</li>
           <li class="breadcrumb-item active" aria-current="page"><?= e($product['product_name']) ?></li>
@@ -562,7 +562,7 @@ include __DIR__ . '/includes/header.php';
 
             <!-- Back Link -->
             <div class="back-link-wrap">
-              <a href="shop.php#catalog" class="back-to-shop-link">
+              <a href="index.php#catalog" class="back-to-shop-link">
                 <span>← Back to All Covers</span>
               </a>
             </div>

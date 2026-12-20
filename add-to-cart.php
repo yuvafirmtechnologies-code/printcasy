@@ -16,7 +16,7 @@ enforce_feature_enabled('feature_cart', 'Shopping cart is currently disabled.');
 
 // Only accept POST requests
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header('Location: shop.php');
+    header('Location: index.php');
     exit;
 }
 
@@ -36,7 +36,7 @@ if ($isCustomReq) {
     if ($qCoverType !== '') $qs['cover_type'] = $qCoverType;
     $redirectUrl = 'customize.php' . (!empty($qs) ? '?' . http_build_query($qs) : '');
 } else {
-    $redirectUrl = $productSlug !== '' ? "product.php?slug=" . urlencode($productSlug) : 'shop.php';
+    $redirectUrl = $productSlug !== '' ? "product.php?slug=" . urlencode($productSlug) : 'index.php';
 }
 
 // 1. Verify CSRF Token
@@ -62,7 +62,7 @@ $product = $stmt->fetch(PDO::FETCH_ASSOC);
 
 if (!$product || $product['status'] !== 'active') {
     $_SESSION['flash_error'] = 'The selected cover style is currently unavailable.';
-    header("Location: shop.php");
+    header("Location: index.php");
     exit;
 }
 

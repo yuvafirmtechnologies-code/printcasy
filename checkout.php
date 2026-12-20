@@ -72,7 +72,7 @@ require_once __DIR__ . '/includes/header.php';
   <div class="checkout-wrapper">
     <!-- Breadcrumb Navigation -->
     <nav class="breadcrumb-nav" aria-label="Breadcrumbs">
-      <a href="shop.php">Home</a>
+      <a href="index.php">Home</a>
       <span class="breadcrumb-separator" aria-hidden="true">/</span>
       <a href="cart.php">Shopping Cart</a>
       <span class="breadcrumb-separator" aria-hidden="true">/</span>

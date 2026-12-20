@@ -6,7 +6,7 @@
 
 $developerUrl = defined('DEVELOPER_URL') ? (string) DEVELOPER_URL : (function_exists('env') ? (string) env('DEVELOPER_URL', '') : '');
 $currentScript = basename($_SERVER['PHP_SELF'] ?? '');
-$isHome = ($currentScript === 'shop.php' && empty($_GET['slug']));
+$isHome = ($currentScript === 'index.php' && empty($_GET['slug']));
 $isCart = ($currentScript === 'cart.php' || $currentScript === 'checkout.php');
 $isTrack = ($currentScript === 'track-order.php');
 $hideMobileBottomNav = in_array($currentScript, ['customize.php', 'cart.php', 'checkout.php'], true);
@@ -16,7 +16,7 @@ $bottomCartCount = function_exists('get_cart_count') ? get_cart_count() : 0;
   <footer class="site-footer">
     <div class="site-container">
       <div class="footer-compact-inner">
-        <a class="brand-logo footer-logo" href="shop.php" aria-label="PRINTCASY Home">
+        <a class="brand-logo footer-logo" href="index.php" aria-label="PRINTCASY Home">
           <span class="footer-logo-badge">
             <img 
               src="assets/images/PrintCasy%20Logo.png" 
@@ -92,7 +92,7 @@ $bottomCartCount = function_exists('get_cart_count') ? get_cart_count() : 0;
   <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Mobile Quick Navigation">
     <div class="mobile-bottom-nav-inner">
       <!-- 1. Home -->
-      <a href="shop.php" class="bottom-nav-item <?= $isHome ? 'active' : '' ?>">
+      <a href="index.php" class="bottom-nav-item <?= $isHome ? 'active' : '' ?>">
         <span class="bottom-nav-icon">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>

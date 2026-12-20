@@ -36,5 +36,5 @@ if (session_status() === PHP_SESSION_ACTIVE && !headers_sent()) {
 }
 
 $_SESSION['flash_success'] = 'You have been successfully logged out.';
-header('Location: shop.php');
+header('Location: index.php');
 exit;

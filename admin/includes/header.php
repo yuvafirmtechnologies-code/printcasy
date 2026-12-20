@@ -39,7 +39,7 @@ if ($topbarTitle === '') {
 
         <div class="topbar-right">
           <span class="admin-welcome-text">Signed in as <strong><?= e($currentAdmin['full_name'] ?? $currentAdmin['username']) ?></strong></span>
-          <a href="../shop.php" target="_blank" class="topbar-store-link" title="Open public store in a new browser tab">
+          <a href="../index.php" target="_blank" class="topbar-store-link" title="Open public store in a new browser tab">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
             <span>View Storefront</span>
           </a>

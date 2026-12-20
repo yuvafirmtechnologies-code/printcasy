@@ -19,7 +19,7 @@ start_secure_session();
 
 $orderNumber = trim((string) ($_GET['order_number'] ?? ''));
 if (empty($orderNumber)) {
-    header('Location: shop.php');
+    header('Location: index.php');
     exit;
 }
 
@@ -33,7 +33,7 @@ if (!$order) {
       <div class="empty-state-card">
         <h2>Order Not Found</h2>
         <p>We could not find an order matching reference <strong><?= e($orderNumber) ?></strong>.</p>
-        <a href="shop.php" class="primary-btn"><span>Back to Store</span></a>
+        <a href="index.php" class="primary-btn"><span>Back to Store</span></a>
       </div>
     </main>
     <?php
@@ -61,7 +61,7 @@ if (!$isAuthorized) {
       <div class="empty-state-card">
         <h2>Access Denied</h2>
         <p>You are not authorized to view confirmation details for order <strong><?= e($orderNumber) ?></strong>. Please sign in or use <a href="track-order.php">Track Order</a>.</p>
-        <a href="shop.php" class="primary-btn"><span>Back to Store</span></a>
+        <a href="index.php" class="primary-btn"><span>Back to Store</span></a>
       </div>
     </main>
     <?php
@@ -270,7 +270,7 @@ require_once __DIR__ . '/includes/header.php';
             </svg>
             <span>Track This Order</span>
           </a>
-          <a href="shop.php" class="secondary-btn full-btn">
+          <a href="index.php" class="secondary-btn full-btn">
             <span>Continue Shopping</span>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
           </a>

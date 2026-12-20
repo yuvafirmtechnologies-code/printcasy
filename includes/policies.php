@@ -377,7 +377,7 @@ function render_policy_page(string $slug): void {
       <div class="site-container">
         <nav class="breadcrumb-nav" aria-label="Breadcrumb">
           <ol class="breadcrumb-list">
-            <li class="breadcrumb-item"><a href="shop.php">Home</a></li>
+            <li class="breadcrumb-item"><a href="index.php">Home</a></li>
             <li class="breadcrumb-separator">/</li>
             <li class="breadcrumb-item active" aria-current="page"><?= e($policy['title']) ?></li>
           </ol>

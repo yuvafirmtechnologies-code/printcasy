@@ -203,7 +203,7 @@
       const path = window.location.pathname;
       const targetUrl = `covers.php?brand=${encodeURIComponent(brand)}&model=${encodeURIComponent(model)}&flow=custom`;
 
-      if (path.includes("covers.php") || path.includes("product.php") || path.endsWith("/") || path.includes("shop.php") || path.includes("models.php")) {
+      if (path.includes("covers.php") || path.includes("product.php") || path.endsWith("/") || path.includes("index.php") || path.includes("models.php")) {
         setTimeout(() => {
           window.location.href = targetUrl;
         }, 300);
@@ -263,7 +263,7 @@
   async function runDeviceDetection() {
     // Show automatic phone detection ONLY on the homepage (index page)
     const currentPath = window.location.pathname.toLowerCase();
-    const isHomePage = currentPath.endsWith("shop.php") || currentPath.endsWith("/shop") || currentPath === "/" || currentPath.endsWith("/");
+    const isHomePage = currentPath.endsWith("index.php") || currentPath === "/" || currentPath.endsWith("/") || currentPath.endsWith("/index");
     if (!isHomePage) {
       return;
     }
@@ -674,7 +674,7 @@
           if (brandsSec) {
             brandsSec.scrollIntoView({ behavior: "smooth" });
           } else {
-            window.location.href = "shop.php#brands";
+            window.location.href = "index.php#brands";
           }
         }
       });
@@ -710,7 +710,7 @@
 
     // 3. Run background smart detection if no model chosen yet (HOMEPAGE ONLY)
     const currentPath = window.location.pathname.toLowerCase();
-    const isHomePage = currentPath.endsWith("shop.php") || currentPath.endsWith("/shop") || currentPath === "/" || currentPath.endsWith("/");
+    const isHomePage = currentPath.endsWith("index.php") || currentPath === "/" || currentPath.endsWith("/") || currentPath.endsWith("/index");
     if (isHomePage) {
       runDeviceDetection();
     }

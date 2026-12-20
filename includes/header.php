@@ -32,7 +32,7 @@ if ($scriptDir !== '') {
         }
     }
 }
-$homeUrl = $basePrefix . 'shop.php';
+$homeUrl = $basePrefix . 'index.php';
 $headerLogoUrl = $basePrefix . 'assets/images/PrintCasy%20Logo.png';
 ?>
 <!doctype html>
@@ -85,7 +85,7 @@ $headerLogoUrl = $basePrefix . 'assets/images/PrintCasy%20Logo.png';
       <!-- Desktop & Tablet Search Bar with Live Suggestions -->
       <?php if ($currentPageScript !== 'customize.php' && is_feature_enabled('feature_homepage_search', true)): ?>
       <div class="header-search">
-        <form action="shop.php" method="GET" class="search-form" role="search" id="headerSearchForm">
+        <form action="index.php" method="GET" class="search-form" role="search" id="headerSearchForm">
           <label for="headerSearchInput" class="sr-only">Search phone brand or model</label>
           <div class="search-input-wrap">
             <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -114,7 +114,7 @@ $headerLogoUrl = $basePrefix . 'assets/images/PrintCasy%20Logo.png';
 
       <!-- Navigation Links & Actions -->
       <nav class="header-nav" aria-label="Main navigation">
-        <a href="<?= $basePrefix ?>shop.php" class="nav-link <?= (empty($_GET['slug']) && basename($_SERVER['PHP_SELF']) === 'shop.php') ? 'active' : '' ?>">Home</a>
+        <a href="<?= $basePrefix ?>index.php" class="nav-link <?= (empty($_GET['slug']) && basename($_SERVER['PHP_SELF']) === 'index.php') ? 'active' : '' ?>">Home</a>
         <?php if (is_feature_enabled('feature_customize_now', true)): ?>
           <a href="<?= $basePrefix ?>customize.php" class="nav-link <?= in_array(basename($_SERVER['PHP_SELF']), ['customize.php', 'brands.php', 'models.php'], true) ? 'active' : '' ?>">Customize Case</a>
         <?php endif; ?>
@@ -164,7 +164,7 @@ $headerLogoUrl = $basePrefix . 'assets/images/PrintCasy%20Logo.png';
     <?php if (!in_array($currentPageScript, ['brands.php', 'models.php', 'covers.php', 'customize.php'], true) && is_feature_enabled('feature_homepage_search', true)): ?>
     <!-- Mobile Search Bar -->
     <div class="mobile-search-bar">
-      <form action="<?= $basePrefix ?>shop.php" method="GET" class="mobile-search-form" role="search" id="mobileSearchForm">
+      <form action="<?= $basePrefix ?>index.php" method="GET" class="mobile-search-form" role="search" id="mobileSearchForm">
         <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="11" cy="11" r="8"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
@@ -188,7 +188,7 @@ $headerLogoUrl = $basePrefix . 'assets/images/PrintCasy%20Logo.png';
     <div class="mobile-drawer" id="mobileNavDrawer" hidden>
       <div class="mobile-drawer-inner">
         <nav class="mobile-nav-links" aria-label="Mobile Navigation">
-          <a href="<?= $basePrefix ?>shop.php" class="mobile-nav-link <?= (empty($_GET['slug']) && basename($_SERVER['PHP_SELF']) === 'shop.php') ? 'active' : '' ?>">
+          <a href="<?= $basePrefix ?>index.php" class="mobile-nav-link <?= (empty($_GET['slug']) && basename($_SERVER['PHP_SELF']) === 'index.php') ? 'active' : '' ?>">
             <span>🏠 Home</span>
             <span class="arrow">›</span>
           </a>

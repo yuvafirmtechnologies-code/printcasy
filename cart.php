@@ -57,7 +57,7 @@ include __DIR__ . '/includes/header.php';
       <!-- Breadcrumbs -->
       <nav class="breadcrumb-nav" aria-label="Breadcrumb">
         <ol class="breadcrumb-list">
-          <li class="breadcrumb-item"><a href="shop.php">Home</a></li>
+          <li class="breadcrumb-item"><a href="index.php">Home</a></li>
           <li class="breadcrumb-separator">/</li>
           <li class="breadcrumb-item active" aria-current="page">Shopping Cart</li>
         </ol>
@@ -72,7 +72,7 @@ include __DIR__ . '/includes/header.php';
           </p>
         </div>
         <?php if ($cartCount > 0): ?>
-          <a href="shop.php#catalog" class="secondary-btn continue-shopping-header-btn">
+          <a href="index.php#catalog" class="secondary-btn continue-shopping-header-btn">
             <span>← Continue Shopping</span>
           </a>
         <?php endif; ?>
