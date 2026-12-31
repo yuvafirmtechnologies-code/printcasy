@@ -96,6 +96,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ]);
 
                 $pdo->commit();
+                set_admin_flash('success', "Order {$ord['order_number']} status advanced to '" . strtoupper($newStatus) . "'.");
+                if (session_status() === PHP_SESSION_ACTIVE) {
+                    @session_write_close();
+                }
                 $pqEmailMap = [
                     'processing' => 'processing',
                     'shipped'    => 'dispatched',
@@ -105,7 +109,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     require_once dirname(__DIR__) . '/includes/EmailService.php';
                     notify_order_event($orderId, $pqEmailMap[$newStatus]);
                 }
-                set_admin_flash('success', "Order {$ord['order_number']} status advanced to '" . strtoupper($newStatus) . "'.");
                 header('Location: print-queue.php');
                 exit;
 

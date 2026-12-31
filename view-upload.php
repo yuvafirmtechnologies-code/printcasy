@@ -149,6 +149,11 @@ if ($orderItemId > 0) {
     $expectedMime     = (string) ($cartItem['mime_type'] ?? 'image/jpeg');
 }
 
+// Release session lock before filesystem I/O and binary streaming so concurrent thumbnails do not block
+if (session_status() === PHP_SESSION_ACTIVE) {
+    @session_write_close();
+}
+
 // -------------------------------------------------------------------------
 // 3. SECURE FILE PATH & DIRECTORY TRAVERSAL BOUNDARY CHECK
 // -------------------------------------------------------------------------

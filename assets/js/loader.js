@@ -228,10 +228,11 @@
       PrintcasyLoader.show({ text: loadingMessage });
     });
 
-    // 5. Product Customization Form Submission (`product.php`)
-    const customizationForm = document.getElementById('customizationForm');
+    // 5. Product Customization Form Submission (`product.php` & `customize.php`)
+    const customizationForm = document.getElementById('customizationForm') || document.getElementById('customCoverForm');
     if (customizationForm) {
-      customizationForm.addEventListener('submit', function () {
+      customizationForm.addEventListener('submit', function (e) {
+        if (e.defaultPrevented) return;
         PrintcasyLoader.show({
           text: 'Personalizing your cover & uploading photo...',
           timeout: 25000 // Allow extra time for large customer photo uploads
@@ -240,7 +241,7 @@
     }
 
     // 6. Checkout Form Submission (`checkout.php`)
-    const checkoutForm = document.getElementById('checkoutForm');
+    const checkoutForm = document.getElementById('checkout-form') || document.getElementById('checkoutForm');
     if (checkoutForm) {
       checkoutForm.addEventListener('submit', function () {
         // If HTML5 validation passes

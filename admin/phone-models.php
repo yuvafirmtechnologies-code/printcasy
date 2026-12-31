@@ -13,7 +13,7 @@ require_once __DIR__ . '/includes/catalogue_manager.php';
 $error = '';
 $pdo = getDB();
 
-$catalogue = load_phone_catalogue();
+$catalogue = load_phone_catalogue(false);
 $allBrands = $catalogue['brands'];
 $selectedBrand = trim($_GET['brand'] ?? 'Apple');
 if (!in_array($selectedBrand, $allBrands, true) && !empty($allBrands)) {

@@ -13,6 +13,11 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/admin_auth.php';
 require_admin_role(['super_admin', 'admin', 'order_manager', 'customer_support']);
 
+// Release session lock after auth so concurrent downloads/page loads do not block
+if (session_status() === PHP_SESSION_ACTIVE) {
+    @session_write_close();
+}
+
 $orderItemId = (int) ($_GET['order_item_id'] ?? 0);
 if ($orderItemId <= 0) {
     http_response_code(400);

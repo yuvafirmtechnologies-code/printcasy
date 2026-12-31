@@ -93,6 +93,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ]);
 
                 $pdo->commit();
+                set_admin_flash('success', "Order status successfully updated to '" . strtoupper($newStatus) . "'.");
+                if (session_status() === PHP_SESSION_ACTIVE) {
+                    @session_write_close();
+                }
                 $statusEmailMap = [
                     'processing' => 'processing',
                     'shipped'    => 'dispatched',
@@ -103,7 +107,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     require_once dirname(__DIR__) . '/includes/EmailService.php';
                     notify_order_event($orderId, $statusEmailMap[$newStatus]);
                 }
-                set_admin_flash('success', "Order status successfully updated to '" . strtoupper($newStatus) . "'.");
                 header("Location: order-details.php?id={$orderId}");
                 exit;
 
@@ -152,11 +155,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ]);
 
                     $pdo->commit();
+                    set_admin_flash('success', "Payment status successfully updated to '" . strtoupper($newPayStatus) . "'.");
+                    if (session_status() === PHP_SESSION_ACTIVE) {
+                        @session_write_close();
+                    }
                     if ($newPayStatus === 'refunded' && $prevPayStatus !== 'refunded') {
                         require_once dirname(__DIR__) . '/includes/EmailService.php';
                         notify_order_event($orderId, 'refunded');
                     }
-                    set_admin_flash('success', "Payment status successfully updated to '" . strtoupper($newPayStatus) . "'.");
                     header("Location: order-details.php?id={$orderId}");
                     exit;
                 } catch (Throwable $e) {
@@ -198,38 +204,79 @@ require_once __DIR__ . '/includes/header.php';
 ?>
 
 <style>
-/* Scoped styles for Compact Full-Page Order Details Layout */
-.admin-content {
-  padding: 1rem 1.25rem !important;
-}
-
+/* Scoped styles for Compact Viewport-Fit Order Details Dashboard */
 .order-details-wrapper {
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
-  max-width: 1440px;
+  gap: 0.55rem;
+  max-width: 1520px;
   margin: 0 auto;
 }
 
+@media (min-width: 992px) {
+  .admin-content {
+    padding: 0.65rem 1rem !important;
+    height: calc(100vh - 60px);
+    height: calc(100dvh - 60px);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .order-details-wrapper {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+  }
+  .order-main-grid {
+    flex: 1 1 auto;
+    min-height: 0;
+    align-items: stretch !important;
+  }
+  .order-grid-column {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .order-card-flex-grow {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .order-card-flex-grow .product-items-list,
+  .order-card-flex-grow .audit-log-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+
 .order-top-bar {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 0.5rem;
-  padding-bottom: 0.4rem;
-  border-bottom: 1px solid var(--admin-border);
+  padding: 0.45rem 0.75rem;
+  background: #ffffff;
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  box-shadow: var(--admin-shadow-sm);
 }
 
 .order-top-left {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.55rem;
   flex-wrap: wrap;
 }
 
 .order-top-title {
-  font-size: 1.25rem;
+  font-size: 1.05rem;
   font-weight: 800;
   color: var(--admin-navy);
   margin: 0;
@@ -237,11 +284,8 @@ require_once __DIR__ . '/includes/header.php';
 }
 
 .order-top-meta {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   color: var(--admin-text-muted);
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
 }
 
 .order-top-actions {
@@ -251,73 +295,35 @@ require_once __DIR__ . '/includes/header.php';
   flex-wrap: wrap;
 }
 
-/* Two-column layout */
 .order-main-grid {
   display: grid;
   grid-template-columns: 1.08fr 0.92fr;
-  gap: 0.65rem;
+  gap: 0.6rem;
   align-items: start;
 }
 
-@media (max-width: 960px) {
-  .order-main-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 768px) {
-  .order-top-bar {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: stretch !important;
-    gap: 0.5rem !important;
-  }
-  .order-top-left {
-    width: 100% !important;
-  }
-  .order-top-actions {
-    width: 100% !important;
-    display: flex !important;
-    flex-wrap: wrap !important;
-    gap: 0.4rem !important;
-  }
-  .order-top-actions a,
-  .order-top-actions button {
-    flex: 1 1 calc(50% - 0.4rem) !important;
-    box-sizing: border-box !important;
-    justify-content: center !important;
-    text-align: center !important;
-    font-size: 0.75rem !important;
-    padding: 0.4rem 0.5rem !important;
-  }
-}
-
 .order-card-compact {
-  background: var(--admin-card-bg, #ffffff);
+  background: #ffffff;
   border: 1px solid var(--admin-border);
-  border-radius: 7px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  border-radius: 8px;
+  box-shadow: var(--admin-shadow-sm);
   overflow: hidden;
-  margin-bottom: 0.65rem;
-}
-
-.order-card-compact:last-child {
-  margin-bottom: 0;
+  flex-shrink: 0;
 }
 
 .order-card-header-compact {
-  padding: 0.45rem 0.75rem;
-  background: #fcfbfa;
+  padding: 0.42rem 0.75rem;
+  background: var(--admin-surface-subtle);
   border-bottom: 1px solid var(--admin-border);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
   gap: 0.4rem;
+  flex-shrink: 0;
 }
 
 .order-card-header-compact h2 {
-  font-size: 0.875rem;
+  font-size: 0.82rem;
   font-weight: 700;
   color: var(--admin-navy);
   margin: 0;
@@ -327,93 +333,97 @@ require_once __DIR__ . '/includes/header.php';
 }
 
 .order-card-body-compact {
-  padding: 0.65rem 0.75rem;
+  padding: 0.55rem 0.75rem;
 }
 
-/* Customer & Delivery Side-by-Side Card */
+/* Customer & Delivery */
 .cust-deliv-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.65rem;
-}
-
-@media (max-width: 640px) {
-  .cust-deliv-grid {
-    grid-template-columns: 1fr;
-  }
+  gap: 0.5rem;
 }
 
 .info-pane {
-  background: #fcfbfa;
-  border: 1px solid var(--admin-border-subtle, #e8e2d5);
-  border-radius: 5px;
-  padding: 0.5rem 0.7rem;
-  font-size: 0.8rem;
-  line-height: 1.4;
+  background: #f8fafc;
+  border: 1px solid var(--admin-border);
+  border-radius: 6px;
+  padding: 0.45rem 0.6rem;
+  font-size: 0.76rem;
+  line-height: 1.35;
 }
 
 .info-pane-title {
-  font-size: 0.6875rem;
+  font-size: 0.65rem;
   text-transform: uppercase;
   font-weight: 700;
   color: var(--admin-text-muted);
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.2rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
-}
-
-.pin-pill {
-  background: #e2ece7;
-  color: var(--admin-navy);
-  font-weight: 700;
-  padding: 1px 5px;
-  border-radius: 4px;
-  font-size: 0.6875rem;
+  gap: 0.35rem;
 }
 
 .cust-name {
   font-weight: 700;
-  font-size: 0.875rem;
-  color: var(--admin-text-main);
-  margin-bottom: 0.2rem;
+  font-size: 0.84rem;
+  color: var(--admin-navy);
+  margin-bottom: 0.15rem;
 }
 
 .contact-link {
-  color: var(--admin-navy);
+  display: block;
+  color: var(--admin-text-main);
   text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  margin-right: 0.65rem;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .contact-link:hover {
-  text-decoration: underline;
-  color: var(--admin-navy);
+  color: var(--admin-primary);
 }
 
-.address-text {
-  color: var(--admin-text-main);
-  white-space: pre-line;
-  line-height: 1.35;
-  font-size: 0.78rem;
+.copy-mini-btn {
+  background: #ffffff;
+  border: 1px solid var(--admin-border);
+  color: var(--admin-primary);
+  border-radius: 4px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  padding: 1px 6px;
+  cursor: pointer;
 }
 
-/* Ordered Products Table & List */
+.copy-mini-btn:hover {
+  background: #eff6ff;
+  border-color: var(--admin-primary);
+}
+
+.pin-pill {
+  background: #eff6ff;
+  color: var(--admin-primary);
+  border: 1px solid #bfdbfe;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 0.65rem;
+}
+
+/* Ordered Products */
 .product-items-list {
   display: flex;
   flex-direction: column;
-  max-height: 220px;
-  overflow-y: auto;
 }
 
 .product-item-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 46px 1fr auto;
+  gap: 0.6rem;
   align-items: center;
-  gap: 0.65rem;
   padding: 0.45rem 0.75rem;
-  border-bottom: 1px solid var(--admin-border-subtle, #e8e2d5);
+  border-bottom: 1px solid var(--admin-border-subtle);
 }
 
 .product-item-row:last-child {
@@ -421,28 +431,26 @@ require_once __DIR__ . '/includes/header.php';
 }
 
 .item-thumb-box {
-  width: 44px;
-  height: 44px;
-  background: #f8fafc;
+  width: 46px;
+  height: 46px;
+  border-radius: 6px;
   border: 1px solid var(--admin-border);
-  border-radius: 5px;
-  padding: 2px;
-  flex-shrink: 0;
+  background: #f8fafc;
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
+  padding: 2px;
 }
 
 .item-details {
-  flex: 1;
   min-width: 0;
 }
 
 .item-title {
   font-size: 0.8125rem;
   font-weight: 700;
-  color: var(--admin-text-main);
-  margin: 0 0 0.15rem 0;
+  color: var(--admin-navy);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -451,58 +459,45 @@ require_once __DIR__ . '/includes/header.php';
 .item-badges {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.3rem;
   flex-wrap: wrap;
-  margin-bottom: 0.15rem;
+  margin: 0.15rem 0;
 }
 
-.badge-cover-type {
-  font-size: 0.65rem;
-  font-weight: 700;
-  padding: 1px 5px;
-  border-radius: 3px;
-}
-
-.badge-custom {
-  background: #f3e8ff;
-  color: #6b21a8;
-  border: 1px solid #d8b4fe;
-}
-
-.badge-printed {
-  background: #e0f2fe;
-  color: #0369a1;
-  border: 1px solid #bae6fd;
-}
-
+.badge-cover-type,
 .badge-phone-spec {
-  background: var(--admin-navy);
-  color: #ffffff;
   font-size: 0.65rem;
+  font-weight: 600;
   padding: 1px 5px;
-  border-radius: 3px;
+  border-radius: 4px;
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.badge-cover-type.badge-custom {
+  background: #eff6ff;
+  color: var(--admin-primary);
 }
 
 .item-pricing-text {
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   color: var(--admin-text-muted);
 }
 
 .item-custom-upload-box {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 0.15rem;
-  flex-shrink: 0;
+  gap: 0.4rem;
 }
 
 .upload-thumb-link {
-  width: 38px;
-  height: 38px;
-  border-radius: 4px;
+  width: 42px;
+  height: 42px;
+  border-radius: 5px;
   border: 1px solid var(--admin-border);
   overflow: hidden;
   display: block;
+  flex-shrink: 0;
 }
 
 .upload-thumb-link img {
@@ -511,129 +506,141 @@ require_once __DIR__ . '/includes/header.php';
   object-fit: cover;
 }
 
-/* Payment & Financial Summary */
+/* Financial Summary */
 .financial-summary-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.65rem;
-  font-size: 0.78rem;
-}
-
-@media (max-width: 600px) {
-  .financial-summary-grid {
-    grid-template-columns: 1fr;
-  }
+  gap: 0.6rem;
+  align-items: start;
 }
 
 .summary-rows {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.22rem;
+  font-size: 0.76rem;
 }
 
 .summary-line {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  color: var(--admin-text-muted);
+  gap: 0.5rem;
 }
 
 .grand-total-line {
   border-top: 1px dashed var(--admin-border);
   padding-top: 0.25rem;
   margin-top: 0.15rem;
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   font-weight: 800;
   color: var(--admin-navy);
 }
 
 .gateway-box {
   background: #f8fafc;
-  border: 1px solid var(--admin-border-subtle, #e8e2d5);
-  border-radius: 5px;
+  border: 1px solid var(--admin-border);
+  border-radius: 6px;
   padding: 0.45rem 0.6rem;
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
+  font-size: 0.74rem;
 }
 
 .code-ref {
-  font-family: monospace;
-  font-size: 0.72rem;
-  background: #f1f5f9;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.7rem;
+  background: #e2e8f0;
   padding: 1px 4px;
   border-radius: 3px;
   color: #0f172a;
 }
 
-/* Fulfillment Form Compact Styling */
+/* Fulfillment Form & Future Shiprocket Slot */
 .form-compact-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
-}
-
-@media (max-width: 600px) {
-  .form-compact-grid {
-    grid-template-columns: 1fr;
-  }
+  gap: 0.45rem;
 }
 
 .form-field-compact {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
-  margin-bottom: 0.4rem;
+  gap: 0.12rem;
+  margin-bottom: 0.35rem;
 }
 
 .form-field-compact label {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
   color: var(--admin-text-main);
 }
 
 .input-compact {
-  padding: 0.35rem 0.55rem;
-  font-size: 0.78rem;
+  padding: 0.3rem 0.5rem;
+  font-size: 0.76rem;
   border: 1px solid var(--admin-border);
   border-radius: 5px;
   background: #ffffff;
+  width: 100%;
 }
 
 .input-compact:focus {
   outline: none;
   border-color: var(--admin-primary);
-  box-shadow: 0 0 0 2px rgba(23, 63, 50, 0.15);
+  box-shadow: 0 0 0 2px rgba(0, 102, 204, 0.14);
 }
 
 .shipping-status-banner {
-  background: #eaf3ee;
-  border: 1px solid #c2decb;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
   border-radius: 5px;
-  padding: 0.35rem 0.6rem;
-  margin-bottom: 0.5rem;
-  font-size: 0.75rem;
+  padding: 0.3rem 0.55rem;
+  margin-bottom: 0.4rem;
+  font-size: 0.73rem;
   color: var(--admin-navy);
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: 0.35rem;
 }
 
-/* Audit Log Feed */
-.audit-log-container {
-  max-height: 125px;
-  overflow-y: auto;
+.shiprocket-future-bar {
+  margin-top: 0.45rem;
+  padding-top: 0.45rem;
+  border-top: 1px dashed var(--admin-border);
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  align-items: center;
 }
 
+.shiprocket-slot-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--admin-text-muted);
+  margin-right: 0.2rem;
+}
+
+.shiprocket-slot-btn {
+  font-size: 0.66rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px dashed #cbd5e1;
+  background: #f8fafc;
+  color: #64748b;
+  cursor: not-allowed;
+}
+
+/* Audit Timeline */
 .audit-entry-item {
-  padding: 0.4rem 0.65rem;
-  border-bottom: 1px solid var(--admin-border-subtle, #e8e2d5);
+  padding: 0.38rem 0.7rem;
+  border-bottom: 1px solid var(--admin-border-subtle);
   font-size: 0.72rem;
-  line-height: 1.35;
+  line-height: 1.3;
 }
 
 .audit-entry-item:last-child {
@@ -644,7 +651,7 @@ require_once __DIR__ . '/includes/header.php';
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 0.1rem;
+  gap: 0.4rem;
 }
 
 .audit-entry-status {
@@ -654,13 +661,13 @@ require_once __DIR__ . '/includes/header.php';
 
 .audit-entry-date {
   color: var(--admin-text-muted);
-  font-size: 0.6875rem;
+  font-size: 0.67rem;
 }
 
 .audit-entry-comment {
   color: #334155;
   font-style: italic;
-  margin: 0.1rem 0;
+  margin-top: 0.1rem;
 }
 
 .audit-entry-meta {
@@ -668,7 +675,61 @@ require_once __DIR__ . '/includes/header.php';
   font-size: 0.65rem;
 }
 
-/* Print Invoice Stylesheet */
+/* Laptop 1366x768 & 1280x720 Height Tightening */
+@media (min-width: 992px) and (max-height: 820px) {
+  .admin-content {
+    padding: 0.45rem 0.85rem !important;
+  }
+  .order-details-wrapper {
+    gap: 0.4rem;
+  }
+  .order-top-bar {
+    padding: 0.35rem 0.65rem;
+  }
+  .order-card-header-compact {
+    padding: 0.32rem 0.65rem;
+  }
+  .order-card-body-compact {
+    padding: 0.42rem 0.65rem;
+  }
+  .order-grid-column {
+    gap: 0.4rem;
+  }
+  .item-thumb-box,
+  .upload-thumb-link {
+    width: 38px;
+    height: 38px;
+  }
+  .product-item-row {
+    grid-template-columns: 38px 1fr auto;
+    padding: 0.35rem 0.65rem;
+  }
+  .form-field-compact {
+    margin-bottom: 0.25rem;
+  }
+  .input-compact {
+    padding: 0.24rem 0.45rem;
+    font-size: 0.74rem;
+  }
+}
+
+/* Tablet & Mobile */
+@media (max-width: 991px) {
+  .order-main-grid {
+    grid-template-columns: 1fr;
+  }
+  .cust-deliv-grid,
+  .financial-summary-grid,
+  .form-compact-grid {
+    grid-template-columns: 1fr;
+  }
+  .order-top-actions a,
+  .order-top-actions button {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+
 @media print {
   .admin-sidebar,
   .admin-topbar,
@@ -678,158 +739,113 @@ require_once __DIR__ . '/includes/header.php';
   .admin-flash-alert,
   .download-btn-row,
   .pay-update-form,
-  .btn-sm-back {
+  .btn-sm-back,
+  .copy-mini-btn {
     display: none !important;
   }
-
   .admin-layout,
   .admin-main,
   .admin-content {
     margin: 0 !important;
     padding: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
     background: #ffffff !important;
     width: 100% !important;
   }
-
-  .order-details-wrapper {
-    max-width: 100% !important;
-  }
-
   .order-main-grid {
     grid-template-columns: 1fr 1fr !important;
     gap: 12px !important;
-  }
-
-  .order-card-compact {
-    border: 1px solid #777 !important;
-    box-shadow: none !important;
-    break-inside: avoid;
-    page-break-inside: avoid;
   }
 }
 </style>
 
 <div class="order-details-wrapper">
-  <!-- Top Order Bar (Single Clean Horizontal Row) -->
+  <!-- Compact Top Order Bar -->
   <div class="order-top-bar">
     <div class="order-top-left">
-      <a href="orders.php" class="secondary-btn btn-sm btn-sm-back" style="padding: 0.25rem 0.65rem; font-size: 0.78rem;" title="Return to Orders list">
-        <span>&larr; Back to Orders</span>
-      </a>
+      <a href="orders.php" class="admin-btn admin-btn-secondary admin-btn-sm btn-sm-back" title="Return to Orders list">&larr; Back to Orders</a>
       <h1 class="order-top-title">Order <?= e($order['order_number']) ?></h1>
-      <span class="badge-status status-<?= e($order['order_status']) ?>" style="font-size: 0.72rem; padding: 2px 7px;">
-        <?= strtoupper(e($order['order_status'])) ?>
-      </span>
-      <span class="badge-status status-<?= e($order['payment_status']) ?>" style="font-size: 0.72rem; padding: 2px 7px;">
-        PAYMENT: <?= strtoupper(e($order['payment_status'])) ?>
-      </span>
-      <div class="order-top-meta">
-        <span>Placed <?= date('d M Y, h:i A', strtotime($order['created_at'])) ?></span>
-      </div>
+      <span class="badge-status status-<?= e($order['order_status']) ?>"><?= strtoupper(e($order['order_status'])) ?></span>
+      <span class="badge-status status-<?= e($order['payment_status']) ?>">PAYMENT: <?= strtoupper(e($order['payment_status'])) ?></span>
+      <span class="order-top-meta">Placed <?= date('d M Y, h:i A', strtotime($order['created_at'])) ?></span>
     </div>
 
     <div class="order-top-actions">
-      <!-- Print Order Details Action -->
-      <button type="button" onclick="window.print()" class="primary-btn btn-sm" style="padding: 0.25rem 0.65rem; font-size: 0.78rem;" title="Print this order slip / invoice">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
-        <span>Print Order</span>
-      </button>
-
+      <button type="button" onclick="window.print()" class="admin-btn admin-btn-primary admin-btn-sm" title="Print this order slip / invoice">Print Order</button>
       <?php if ($hasCustomItems): ?>
-        <a href="download-order-zip.php?order_id=<?= $orderId ?>" class="secondary-btn btn-sm" style="padding: 0.25rem 0.65rem; font-size: 0.78rem;" title="Download all customer photos in a ZIP archive">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-          <span>Download All Photos (ZIP)</span>
-        </a>
+        <a href="download-order-zip.php?order_id=<?= $orderId ?>" class="admin-btn admin-btn-secondary admin-btn-sm" title="Download all customer photos in a ZIP archive">Download All Photos</a>
       <?php endif; ?>
-
-      <a href="print-queue.php" class="secondary-btn btn-sm" style="padding: 0.25rem 0.65rem; font-size: 0.78rem;">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
-        <span>Print Queue</span>
-      </a>
+      <a href="print-queue.php" class="admin-btn admin-btn-secondary admin-btn-sm">Print Queue</a>
     </div>
   </div>
 
-  <!-- Customer & Delivery Information Card (Side by Side) -->
-  <div class="order-card-compact">
-    <div class="order-card-header-compact">
-      <h2>
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-        <span>Customer & Delivery Details</span>
-      </h2>
-      <?php if (!empty($order['courier_name']) || !empty($order['tracking_number'])): ?>
-        <span class="badge-status" style="background: var(--admin-navy); color: #ffffff; font-size: 0.7rem; padding: 1px 6px;">
-          🚚 <?= e($order['courier_name'] ?: 'Courier') ?> <?= !empty($order['tracking_number']) ? '• AWB: ' . e($order['tracking_number']) : '' ?>
-        </span>
-      <?php endif; ?>
-    </div>
-    <div class="order-card-body-compact">
-      <div class="cust-deliv-grid">
-        <!-- Customer Info Column -->
-        <div class="info-pane">
-          <div class="info-pane-title">
-            <span>Customer Contact</span>
-            <span>Buyer</span>
-          </div>
-          <div class="cust-name"><?= e($order['customer_name']) ?></div>
-          <div>
-            <a href="tel:<?= e($order['phone']) ?>" class="contact-link" title="Call customer">
-              📞 <strong><?= e($order['phone']) ?></strong>
-            </a>
-            <a href="mailto:<?= e($order['email']) ?>" class="contact-link" title="Email customer">
-              ✉️ <?= e($order['email']) ?>
-            </a>
-          </div>
-        </div>
-
-        <!-- Delivery Address Column -->
-        <div class="info-pane">
-          <div class="info-pane-title">
-            <span>Shipping Destination</span>
-            <?php if (!empty($pinCode)): ?>
-              <span class="pin-pill">PIN: <?= e($pinCode) ?></span>
-            <?php endif; ?>
-          </div>
-          <div class="address-text"><?= e($order['delivery_address']) ?></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Main Two-Column Grid: Left (Products & Financials), Right (Fulfillment & Audit) -->
+  <!-- Main 2-Column Viewport-Locked Grid -->
   <div class="order-main-grid">
-    <!-- LEFT COLUMN: Products & Payment -->
+    <!-- LEFT COLUMN: Customer/Delivery + Ordered Products -->
     <div class="order-grid-column">
-      <!-- Ordered Products Card -->
+      <!-- Customer & Delivery Details -->
       <div class="order-card-compact">
         <div class="order-card-header-compact">
-          <h2>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
-            <span>Ordered Covers (<?= count($orderItems) ?>)</span>
-          </h2>
-          <span style="font-size: 0.78rem; font-weight: 700; color: var(--admin-primary);"><?= e($order['formatted_subtotal']) ?></span>
+          <h2>Customer &amp; Delivery Details</h2>
+          <?php if (!empty($order['courier_name']) || !empty($order['tracking_number'])): ?>
+            <span class="badge-status" style="background: var(--admin-navy); color: #ffffff;">
+              <?= e($order['courier_name'] ?: 'Courier') ?> <?= !empty($order['tracking_number']) ? '• ' . e($order['tracking_number']) : '' ?>
+            </span>
+          <?php endif; ?>
+        </div>
+        <div class="order-card-body-compact">
+          <div class="cust-deliv-grid">
+            <div class="info-pane">
+              <div class="info-pane-title">
+                <span>Customer</span>
+                <button type="button" class="copy-mini-btn" onclick="copyOrderField(this, <?= e(json_encode((string) $order['phone'])) ?>)">Copy Phone</button>
+              </div>
+              <div class="cust-name"><?= e($order['customer_name']) ?></div>
+              <a href="tel:<?= e($order['phone']) ?>" class="contact-link">📞 <strong><?= e($order['phone']) ?></strong></a>
+              <?php if (!empty($order['email'])): ?>
+                <a href="mailto:<?= e($order['email']) ?>" class="contact-link">✉️ <?= e($order['email']) ?></a>
+              <?php endif; ?>
+            </div>
+
+            <div class="info-pane">
+              <div class="info-pane-title">
+                <span>Shipping Address</span>
+                <div style="display: flex; align-items: center; gap: 0.25rem;">
+                  <?php if (!empty($pinCode)): ?>
+                    <span class="pin-pill">PIN: <?= e($pinCode) ?></span>
+                  <?php endif; ?>
+                  <button type="button" class="copy-mini-btn" onclick="copyOrderField(this, <?= e(json_encode((string) $order['delivery_address'])) ?>)">Copy</button>
+                </div>
+              </div>
+              <div><?= e($order['delivery_address']) ?></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ordered Products (Scrolls internally if many items) -->
+      <div class="order-card-compact order-card-flex-grow">
+        <div class="order-card-header-compact">
+          <h2>Ordered Products (<?= count($orderItems) ?>)</h2>
+          <span style="font-size: 0.76rem; font-weight: 700; color: var(--admin-primary);"><?= e($order['formatted_subtotal']) ?></span>
         </div>
         <div class="product-items-list">
           <?php foreach ($orderItems as $item): ?>
             <div class="product-item-row">
-              <!-- Product Model Cover Image -->
               <div class="item-thumb-box">
                 <img src="../<?= e($item['product_image']) ?>" alt="<?= e($item['product_name_snapshot']) ?>" style="max-width: 100%; max-height: 100%; object-fit: contain;">
               </div>
 
-              <!-- Product Details -->
               <div class="item-details">
                 <div class="item-title"><?= e($item['product_name_snapshot']) ?></div>
                 <div class="item-badges">
-                  <span class="badge-cover-type <?= !empty($item['is_custom']) ? 'badge-custom' : 'badge-printed' ?>">
-                    <?= !empty($item['is_custom']) ? '✨ Custom Cover' : '🎨 Printed Cover' ?>
+                  <span class="badge-cover-type <?= !empty($item['is_custom']) ? 'badge-custom' : '' ?>">
+                    <?= !empty($item['is_custom']) ? 'Custom Cover' : 'Printed Cover' ?>
                   </span>
-                  <span class="badge-phone-spec">
-                    <?= e($item['phone_brand_snapshot']) ?> • <?= e($item['phone_model_snapshot']) ?>
-                  </span>
+                  <span class="badge-phone-spec"><?= e($item['phone_brand_snapshot']) ?> • <?= e($item['phone_model_snapshot']) ?></span>
                   <?php if (!empty($item['cover_type_snapshot'])): ?>
-                    <span class="badge-phone-spec" style="background: var(--admin-primary); color: #fff; font-weight: 700;">
-                      <?= e($item['cover_type_label'] ?? $item['cover_type_snapshot']) ?>
-                    </span>
+                    <span class="badge-phone-spec" style="background: var(--admin-primary); color: #fff;"><?= e($item['cover_type_label'] ?? $item['cover_type_snapshot']) ?></span>
                   <?php endif; ?>
                 </div>
                 <div class="item-pricing-text">
@@ -837,49 +853,40 @@ require_once __DIR__ . '/includes/header.php';
                 </div>
               </div>
 
-              <!-- Customer Upload Image (if Custom Cover) -->
               <?php if (!empty($item['design_id'])): ?>
                 <div class="item-custom-upload-box">
-                  <a href="../view-upload.php?order_item_id=<?= (int) $item['order_item_id'] ?>" target="_blank" class="upload-thumb-link" title="Click to view full original customer upload">
+                  <a href="../view-upload.php?order_item_id=<?= (int) $item['order_item_id'] ?>" target="_blank" class="upload-thumb-link" title="View customer upload">
                     <img src="../view-upload.php?order_item_id=<?= (int) $item['order_item_id'] ?>" alt="Customer Photo">
                   </a>
-                  <a href="download-photo.php?order_item_id=<?= (int) $item['order_item_id'] ?>" class="secondary-btn btn-sm download-btn-row" style="font-size: 0.625rem; padding: 1px 4px;" title="Download photo">
-                    <span>Download</span>
-                  </a>
+                  <a href="download-photo.php?order_item_id=<?= (int) $item['order_item_id'] ?>" class="admin-btn admin-btn-secondary admin-btn-sm download-btn-row" style="font-size: 0.68rem; padding: 2px 7px;" title="Download photo">Download</a>
                 </div>
               <?php endif; ?>
             </div>
           <?php endforeach; ?>
         </div>
       </div>
+    </div>
 
-      <!-- Payment & Financial Summary Card -->
+    <!-- RIGHT COLUMN: Financial Summary + Fulfillment + Timeline -->
+    <div class="order-grid-column">
+      <!-- Payment & Financial Summary -->
       <div class="order-card-compact">
         <div class="order-card-header-compact">
-          <h2>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>
-            <span>Payment & Financial Summary</span>
-          </h2>
-          <span class="badge-status status-<?= e($order['payment_status']) ?>" style="font-size: 0.7rem; padding: 1px 6px;">
-            <?= strtoupper(e($order['payment_status'])) ?>
-          </span>
+          <h2>Payment &amp; Financial Summary</h2>
+          <span class="badge-status status-<?= e($order['payment_status']) ?>"><?= strtoupper(e($order['payment_status'])) ?></span>
         </div>
         <div class="order-card-body-compact">
           <div class="financial-summary-grid">
-            <!-- Price Totals -->
             <div class="summary-rows">
-              <div class="summary-line">
-                <span>Items Subtotal:</span>
-                <strong><?= e($order['formatted_subtotal']) ?></strong>
-              </div>
-              <div class="summary-line">
-                <span>Delivery Charges:</span>
-                <strong style="color: #16a34a;"><?= e($order['formatted_shipping']) ?></strong>
-              </div>
-              <div class="summary-line grand-total-line">
-                <span>Grand Total:</span>
-                <strong style="font-size: 0.95rem;"><?= e($order['formatted_total']) ?></strong>
-              </div>
+              <div class="summary-line"><span>Items Subtotal:</span><strong><?= e($order['formatted_subtotal']) ?></strong></div>
+              <div class="summary-line"><span>Delivery Charges:</span><strong style="color: var(--admin-success);"><?= e($order['formatted_shipping']) ?></strong></div>
+              <?php if (!empty($order['discount_amount']) && (float) $order['discount_amount'] > 0): ?>
+                <div class="summary-line" style="color: var(--admin-success);">
+                  <span>Discount<?= !empty($order['coupon_code']) ? ' (' . e($order['coupon_code']) . ')' : '' ?>:</span>
+                  <strong>-<?= format_inr_price((float) $order['discount_amount']) ?></strong>
+                </div>
+              <?php endif; ?>
+              <div class="summary-line grand-total-line"><span>Grand Total:</span><strong><?= e($order['formatted_total']) ?></strong></div>
               <?php if (($order['payment_option'] ?? 'full_prepaid') === 'partial_cod_25'): ?>
                 <?php
                   $admTot = (float) ($order['total_amount'] ?? 0);
@@ -887,88 +894,54 @@ require_once __DIR__ . '/includes/header.php';
                   $admAdvPct = ($admTot > 0 && $admAdv > 0) ? (int) round(($admAdv / $admTot) * 100) : (int) site_setting('partial_cod_advance_pct', '25');
                   $admBalPct = max(0, 100 - $admAdvPct);
                 ?>
-                <div class="summary-line" style="color: #16a34a;">
-                  <span>Advance Paid (<?= $admAdvPct ?>% Online):</span>
-                  <strong><?= format_inr_price($admAdv) ?></strong>
-                </div>
-                <div class="summary-line" style="color: #b45309;">
-                  <span>COD Balance (<?= $admBalPct ?>% Due):</span>
-                  <strong><?= format_inr_price((float) ($order['cod_balance'] ?? 0)) ?></strong>
-                </div>
-                <div class="summary-line">
-                  <span>Delivery Payment:</span>
-                  <strong><?= ($order['delivery_payment_status'] ?? 'cod_pending') === 'cod_collected' ? 'COD Collected' : 'COD Pending' ?></strong>
-                </div>
+                <div class="summary-line" style="color: var(--admin-success);"><span>Advance (<?= $admAdvPct ?>%):</span><strong><?= format_inr_price($admAdv) ?></strong></div>
+                <div class="summary-line" style="color: var(--admin-warning);"><span>COD Balance (<?= $admBalPct ?>%):</span><strong><?= format_inr_price((float) ($order['cod_balance'] ?? 0)) ?></strong></div>
               <?php endif; ?>
             </div>
-            <?php if (($order['payment_option'] ?? 'full_prepaid') === 'partial_cod_25'): ?>
-              <div style="grid-column: 1 / -1; background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; padding: 0.55rem 0.75rem; border-radius: 6px; font-size: 0.76rem; line-height: 1.45;">
-                <strong>Partial COD Order:</strong> Confirm your courier (e.g. Shiprocket/Delhivery) supports Partial COD collection of <strong><?= format_inr_price((float) ($order['cod_balance'] ?? 0)) ?></strong> before booking. Do <strong>not</strong> book the full order value (<?= e($order['formatted_total']) ?>) as COD.
-              </div>
-            <?php endif; ?>
 
-            <!-- Gateway Details & Authorized Status -->
             <div class="gateway-box">
-              <div>
-                Method: <strong><?= strtoupper(e($payment['payment_method'] ?? 'Online UPI / Card')) ?></strong> (<?= strtoupper(e($payment['gateway'] ?? 'Razorpay')) ?>)
-              </div>
+              <div>Method: <strong><?= strtoupper(e($payment['payment_method'] ?? 'Online UPI / Card')) ?></strong> (<?= strtoupper(e($payment['gateway'] ?? 'Razorpay')) ?>)</div>
               <?php if (!empty($payment['gateway_payment_id'])): ?>
-                <div>
-                  Payment ID: <span class="code-ref"><?= e($payment['gateway_payment_id']) ?></span>
-                </div>
+                <div>Payment ID: <span class="code-ref"><?= e($payment['gateway_payment_id']) ?></span></div>
               <?php endif; ?>
               <?php if (!empty($payment['gateway_order_id'])): ?>
-                <div style="font-size: 0.7rem; color: var(--admin-text-muted);">
-                  Ref: <?= e($payment['gateway_order_id']) ?>
-                </div>
+                <div style="font-size: 0.68rem; color: var(--admin-text-muted);">Ref: <?= e($payment['gateway_order_id']) ?></div>
               <?php endif; ?>
-
-              <!-- Authorized Payment Status Adjustment (Admins) -->
-              <form method="POST" action="order-details.php?id=<?= $orderId ?>" class="pay-update-form" style="margin-top: 0.25rem; display: flex; gap: 0.3rem; align-items: center;">
+              <form method="POST" action="order-details.php?id=<?= $orderId ?>" class="pay-update-form" style="margin-top: 0.2rem; display: flex; gap: 0.3rem; align-items: center;">
                 <?= admin_csrf_field() ?>
                 <input type="hidden" name="action" value="update_payment_status">
                 <input type="hidden" name="order_id" value="<?= $orderId ?>">
-                <select name="payment_status" class="input-compact" style="font-size: 0.7rem; padding: 1px 4px; height: 24px;">
+                <select name="payment_status" class="input-compact" style="font-size: 0.7rem; padding: 2px 4px;">
                   <option value="paid" <?= ($order['payment_status'] === 'paid') ? 'selected' : '' ?>>Mark Paid</option>
                   <option value="partially_paid" <?= ($order['payment_status'] === 'partially_paid') ? 'selected' : '' ?>>Partially Paid</option>
                   <option value="pending" <?= ($order['payment_status'] === 'pending') ? 'selected' : '' ?>>Mark Pending</option>
                   <option value="failed" <?= ($order['payment_status'] === 'failed') ? 'selected' : '' ?>>Mark Failed</option>
                   <option value="refunded" <?= ($order['payment_status'] === 'refunded') ? 'selected' : '' ?>>Mark Refunded</option>
                 </select>
-                <button type="submit" class="secondary-btn btn-sm" style="font-size: 0.6875rem; padding: 1px 5px; height: 24px;" onclick="return confirm('Confirm update payment status?')">
-                  Update
-                </button>
+                <button type="submit" class="admin-btn admin-btn-secondary admin-btn-sm" style="padding: 2px 8px; font-size: 0.7rem;" onclick="return confirm('Confirm update payment status?')">Update</button>
               </form>
             </div>
           </div>
+          <?php if (($order['payment_option'] ?? 'full_prepaid') === 'partial_cod_25'): ?>
+            <div style="margin-top: 0.4rem; background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; padding: 0.35rem 0.55rem; border-radius: 5px; font-size: 0.71rem;">
+              <strong>Partial COD:</strong> Confirm courier collects <strong><?= format_inr_price((float) ($order['cod_balance'] ?? 0)) ?></strong> COD balance only (not full <?= e($order['formatted_total']) ?>).
+            </div>
+          <?php endif; ?>
         </div>
       </div>
-    </div>
 
-    <!-- RIGHT COLUMN: Fulfillment Management & Audit Log -->
-    <div class="order-grid-column">
-      <!-- Fulfillment & Shipping Management Card -->
+      <!-- Fulfillment & Shipping Controls -->
       <div class="order-card-compact fulfillment-action-card">
         <div class="order-card-header-compact">
-          <h2>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
-            <span>Fulfillment & Shipping Controls</span>
-          </h2>
-          <span class="badge-status status-<?= e($order['order_status']) ?>" style="font-size: 0.7rem; padding: 1px 6px;">
-            <?= strtoupper(e($order['order_status'])) ?>
-          </span>
+          <h2>Fulfillment &amp; Shipping Controls</h2>
+          <span class="badge-status status-<?= e($order['order_status']) ?>"><?= strtoupper(e($order['order_status'])) ?></span>
         </div>
         <div class="order-card-body-compact">
           <?php if (!empty($order['courier_name']) || !empty($order['tracking_number'])): ?>
             <div class="shipping-status-banner">
-              <div>
-                <strong>Active Shipping:</strong> <?= e($order['courier_name'] ?: 'Courier') ?>
-                <?php if (!empty($order['tracking_number'])): ?>
-                  • AWB: <span class="code-ref"><?= e($order['tracking_number']) ?></span>
-                <?php endif; ?>
-              </div>
+              <div><strong>Shipping:</strong> <?= e($order['courier_name'] ?: 'Courier') ?><?= !empty($order['tracking_number']) ? ' • AWB: <span class="code-ref">' . e($order['tracking_number']) . '</span>' : '' ?></div>
               <?php if (!empty($order['dispatched_at'])): ?>
-                <span style="font-size: 0.7rem;">Dispatched: <?= date('d M Y', strtotime($order['dispatched_at'])) ?></span>
+                <span>Dispatched: <?= date('d M Y', strtotime($order['dispatched_at'])) ?></span>
               <?php endif; ?>
             </div>
           <?php endif; ?>
@@ -990,7 +963,6 @@ require_once __DIR__ . '/includes/header.php';
                   <option value="cancelled" <?= ($order['order_status'] === 'cancelled') ? 'selected' : '' ?>>CANCELLED</option>
                 </select>
               </div>
-
               <div class="form-field-compact">
                 <label for="courier_name">Courier Name</label>
                 <input type="text" id="courier_name" name="courier_name" class="input-compact" value="<?= e($order['courier_name'] ?? '') ?>" placeholder="e.g. Blue Dart, Delhivery" list="courier_list">
@@ -1010,61 +982,102 @@ require_once __DIR__ . '/includes/header.php';
                 <label for="tracking_number">Tracking Number / AWB</label>
                 <input type="text" id="tracking_number" name="tracking_number" class="input-compact" value="<?= e($order['tracking_number'] ?? '') ?>" placeholder="e.g. BD987654321IN">
               </div>
-
               <div class="form-field-compact">
                 <label for="comment">Status Note</label>
                 <input type="text" id="comment" name="comment" class="input-compact" placeholder="e.g. Dispatched via Blue Dart">
               </div>
             </div>
 
-            <button type="submit" class="primary-btn full-btn" style="margin-top: 0.15rem; padding: 0.4rem 0.85rem; font-size: 0.78rem;">
-              <span>Update Fulfillment Status</span>
-            </button>
+            <button type="submit" class="admin-btn admin-btn-primary admin-btn-sm full-btn">Update Fulfillment Status</button>
           </form>
+
+          <!-- Reserved Shiprocket Integration Toolbar -->
+          <div class="shiprocket-future-bar" aria-label="Shiprocket Courier Actions (Configure API to enable)">
+            <span class="shiprocket-slot-label">Shiprocket:</span>
+            <button type="button" class="shiprocket-slot-btn" disabled title="Configure Shiprocket API in Shipping Settings to enable">Check Courier Availability</button>
+            <button type="button" class="shiprocket-slot-btn" disabled title="Configure Shiprocket API in Shipping Settings to enable">Select Courier</button>
+            <button type="button" class="shiprocket-slot-btn" disabled title="Configure Shiprocket API in Shipping Settings to enable">Generate AWB</button>
+            <button type="button" class="shiprocket-slot-btn" disabled title="Configure Shiprocket API in Shipping Settings to enable">Download Shipping Label</button>
+            <button type="button" class="shiprocket-slot-btn" disabled title="Configure Shiprocket API in Shipping Settings to enable">Print Shipping Label</button>
+            <button type="button" class="shiprocket-slot-btn" disabled title="Configure Shiprocket API in Shipping Settings to enable">Request Pickup</button>
+          </div>
         </div>
       </div>
 
-      <!-- Order Status History & Audit Log Card -->
-      <div class="order-card-compact audit-log-card">
+      <!-- Compact Order Status Timeline (Scrolls internally + Expandable Modal) -->
+      <div class="order-card-compact audit-log-card order-card-flex-grow">
         <div class="order-card-header-compact">
-          <h2>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-            <span>Order Status History & Audit Log</span>
-          </h2>
-          <span style="font-size: 0.7rem; color: var(--admin-text-muted);"><?= count($historyEntries) ?> events</span>
+          <h2>Order Status Timeline (<?= count($historyEntries) ?>)</h2>
+          <?php if (count($historyEntries) > 2): ?>
+            <button type="button" class="copy-mini-btn" data-modal-target="modal-full-history">Expand History</button>
+          <?php endif; ?>
         </div>
-        <div class="order-card-body-compact" style="padding: 0;">
-          <div class="audit-log-container">
-            <?php if (empty($historyEntries)): ?>
-              <div style="padding: 0.65rem; color: var(--admin-text-muted); font-size: 0.78rem; text-align: center;">
-                No status changes logged yet. Current status: <strong><?= strtoupper(e($order['order_status'])) ?></strong>.
-              </div>
-            <?php else: ?>
-              <?php foreach ($historyEntries as $h): ?>
-                <div class="audit-entry-item">
-                  <div class="audit-entry-header">
-                    <span class="audit-entry-status">
-                      <?= strtoupper(e($h['previous_status'] ?? 'pending')) ?> &rarr; <?= strtoupper(e($h['new_status'])) ?>
-                    </span>
-                    <span class="audit-entry-date"><?= date('d M Y, h:i A', strtotime($h['created_at'])) ?></span>
-                  </div>
-                  <?php if (!empty($h['comment'])): ?>
-                    <div class="audit-entry-comment">"<?= e($h['comment']) ?>"</div>
-                  <?php endif; ?>
-                  <?php if (!empty($h['courier_name']) || !empty($h['tracking_number'])): ?>
-                    <div style="color: #0369a1; font-weight: 600; font-size: 0.7rem;">
-                      🚚 Courier: <?= e($h['courier_name'] ?? 'N/A') ?> <?= !empty($h['tracking_number']) ? '| AWB: ' . e($h['tracking_number']) : '' ?>
-                    </div>
-                  <?php endif; ?>
-                  <div class="audit-entry-meta">Updated by: <?= e($h['created_by']) ?></div>
+        <div class="audit-log-wrap">
+          <?php if (empty($historyEntries)): ?>
+            <div style="padding: 0.55rem; color: var(--admin-text-muted); font-size: 0.74rem; text-align: center;">
+              No status changes logged yet. Current: <strong><?= strtoupper(e($order['order_status'])) ?></strong>.
+            </div>
+          <?php else: ?>
+            <?php foreach (array_slice($historyEntries, 0, 5) as $h): ?>
+              <div class="audit-entry-item">
+                <div class="audit-entry-header">
+                  <span class="audit-entry-status"><?= strtoupper(e($h['previous_status'] ?? 'pending')) ?> &rarr; <?= strtoupper(e($h['new_status'])) ?></span>
+                  <span class="audit-entry-date"><?= date('d M Y, h:i A', strtotime($h['created_at'])) ?></span>
                 </div>
-              <?php endforeach; ?>
-            <?php endif; ?>
-          </div>
+                <?php if (!empty($h['comment'])): ?>
+                  <div class="audit-entry-comment">"<?= e($h['comment']) ?>"</div>
+                <?php endif; ?>
+                <div class="audit-entry-meta">By: <?= e($h['created_by']) ?></div>
+              </div>
+            <?php endforeach; ?>
+          <?php endif; ?>
         </div>
       </div>
     </div>
   </div>
 </div>
+
+<!-- Expandable Full History Modal -->
+<div id="modal-full-history" class="admin-modal-overlay">
+  <div class="admin-modal">
+    <div class="modal-header">
+      <h3 class="modal-title">Full Order Timeline — <?= e($order['order_number']) ?></h3>
+      <button type="button" class="modal-close-btn" data-modal-close aria-label="Close">&times;</button>
+    </div>
+    <div style="max-height: 60vh; overflow-y: auto; border: 1px solid var(--admin-border); border-radius: 6px;">
+      <?php foreach ($historyEntries as $h): ?>
+        <div class="audit-entry-item">
+          <div class="audit-entry-header">
+            <span class="audit-entry-status"><?= strtoupper(e($h['previous_status'] ?? 'pending')) ?> &rarr; <?= strtoupper(e($h['new_status'])) ?></span>
+            <span class="audit-entry-date"><?= date('d M Y, h:i A', strtotime($h['created_at'])) ?></span>
+          </div>
+          <?php if (!empty($h['comment'])): ?>
+            <div class="audit-entry-comment">"<?= e($h['comment']) ?>"</div>
+          <?php endif; ?>
+          <?php if (!empty($h['courier_name']) || !empty($h['tracking_number'])): ?>
+            <div style="color: var(--admin-info); font-weight: 600; font-size: 0.7rem;">
+              Courier: <?= e($h['courier_name'] ?? 'N/A') ?> <?= !empty($h['tracking_number']) ? '| AWB: ' . e($h['tracking_number']) : '' ?>
+            </div>
+          <?php endif; ?>
+          <div class="audit-entry-meta">Updated by: <?= e($h['created_by']) ?></div>
+        </div>
+      <?php endforeach; ?>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="admin-btn admin-btn-secondary admin-btn-sm" data-modal-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function copyOrderField(btn, text) {
+  if (!navigator.clipboard) return;
+  navigator.clipboard.writeText(text).then(function() {
+    const orig = btn.textContent;
+    btn.textContent = 'Copied!';
+    setTimeout(function() { btn.textContent = orig; }, 1400);
+  }).catch(function() {});
+}
+</script>
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>

@@ -567,10 +567,26 @@ document.addEventListener("DOMContentLoaded", () => {
     return true;
   }
 
+  let bufferedProductPhotoBlob = null;
+  let bufferedProductPhotoName = "";
+  let isSubmittingProductForm = false;
+
   function displayFilePreview(file) {
     if (!file || !validateSelectedFile(file)) {
       if (photoInput) photoInput.value = "";
+      bufferedProductPhotoBlob = null;
+      bufferedProductPhotoName = "";
       return;
+    }
+
+    bufferedProductPhotoBlob = null;
+    bufferedProductPhotoName = file.name || "custom-photo.jpg";
+    if (typeof file.arrayBuffer === "function") {
+      file.arrayBuffer().then((buf) => {
+        bufferedProductPhotoBlob = new Blob([buf], { type: file.type || "image/jpeg" });
+      }).catch(() => {
+        bufferedProductPhotoBlob = null;
+      });
     }
 
     const reader = new FileReader();
@@ -654,6 +670,8 @@ document.addEventListener("DOMContentLoaded", () => {
     removePhotoBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       if (photoInput) photoInput.value = "";
+      bufferedProductPhotoBlob = null;
+      bufferedProductPhotoName = "";
       if (photoPreviewImg) photoPreviewImg.src = "";
       if (photoFileName) photoFileName.textContent = "";
       if (photoFileSize) photoFileSize.textContent = "";
@@ -666,9 +684,9 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Customization Form Client Validation
+  // Customization Form Client Validation & Buffered Upload Submission
   if (customizationForm) {
-    customizationForm.addEventListener("submit", (e) => {
+    customizationForm.addEventListener("submit", async (e) => {
       if (brandSelect && !brandSelect.value) {
         e.preventDefault();
         alert("Please select your phone brand.");
@@ -683,7 +701,8 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      const hasSelectedFile = photoInput && photoInput.files && photoInput.files.length > 0;
+      const liveFile = (photoInput && photoInput.files && photoInput.files.length > 0) ? photoInput.files[0] : null;
+      const hasSelectedFile = Boolean(bufferedProductPhotoBlob || liveFile);
       const isKeepingPhoto = keepExistingPhotoInput && keepExistingPhotoInput.value === "1";
 
       if (!hasSelectedFile && !isKeepingPhoto) {
@@ -694,6 +713,86 @@ document.addEventListener("DOMContentLoaded", () => {
           photoDropzone.focus();
         }
         return;
+      }
+
+      if (hasSelectedFile) {
+        e.preventDefault();
+        if (isSubmittingProductForm) return;
+        isSubmittingProductForm = true;
+
+        const submitBtn = customizationForm.querySelector('button[type="submit"]');
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.setAttribute("aria-busy", "true");
+        }
+        if (window.PrintcasyLoader) {
+          window.PrintcasyLoader.show({
+            text: "Personalizing your cover & uploading photo...",
+            timeout: 30000
+          });
+        }
+
+        try {
+          let uploadBlob = bufferedProductPhotoBlob;
+          let uploadName = bufferedProductPhotoName || (liveFile ? liveFile.name : "custom-photo.jpg");
+          if (!uploadBlob && liveFile) {
+            if (typeof liveFile.arrayBuffer === "function") {
+              const buf = await liveFile.arrayBuffer();
+              uploadBlob = new Blob([buf], { type: liveFile.type || "image/jpeg" });
+            } else {
+              uploadBlob = liveFile;
+            }
+          }
+
+          const fd = new FormData(customizationForm);
+          fd.set("photo", uploadBlob, uploadName);
+
+          const resp = await fetch(customizationForm.getAttribute("action") || "add-to-cart.php", {
+            method: "POST",
+            body: fd,
+            credentials: "same-origin",
+            headers: {
+              "Accept": "application/json",
+              "X-Requested-With": "XMLHttpRequest"
+            }
+          });
+
+          const rawText = await resp.text();
+          let data = null;
+          try {
+            data = rawText ? JSON.parse(rawText) : null;
+          } catch (parseErr) {
+            data = null;
+          }
+
+          if (!resp.ok || !data || data.ok !== true) {
+            const serverErr = (data && typeof data.error === "string" && data.error.trim())
+              ? data.error.trim()
+              : ("Server returned HTTP " + resp.status);
+            throw new Error(serverErr);
+          }
+
+          const redirectTarget = (typeof data.redirect === "string") ? data.redirect.trim() : "";
+          const isSafeLocalRedirect = redirectTarget !== ""
+            && !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(redirectTarget)
+            && !redirectTarget.startsWith("//");
+          if (!isSafeLocalRedirect) {
+            throw new Error("Unexpected server response. Please refresh and check your cart.");
+          }
+
+          window.location.href = redirectTarget;
+          return;
+        } catch (err) {
+          isSubmittingProductForm = false;
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.removeAttribute("aria-busy");
+          }
+          if (window.PrintcasyLoader) {
+            window.PrintcasyLoader.hide();
+          }
+          alert(err && err.message ? err.message : "Upload failed due to a network error. Please try again.");
+        }
       }
     });
   }

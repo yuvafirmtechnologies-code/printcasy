@@ -167,11 +167,63 @@ $GLOBALS['_cached_phone_catalogue'] = null;
  * Gracefully handles missing, corrupted, or empty JSON files without crashing.
  * Filters out non-phone devices (TVs, tablets, smart displays, streaming sticks).
  *
+ * @param bool $activeOnly When true (default for storefront), excludes brands marked inactive in `phone_brands`.
  * @return array Array with keys: 'brands' (list of strings), 'models' (brand => [models]), 'errors' => [messages]
  */
-function load_phone_catalogue(): array {
-    if ($GLOBALS['_cached_phone_catalogue'] !== null) {
-        return $GLOBALS['_cached_phone_catalogue'];
+function get_brand_visibility_map(): array {
+    if (isset($GLOBALS['_cached_brand_visibility_map']) && is_array($GLOBALS['_cached_brand_visibility_map'])) {
+        return $GLOBALS['_cached_brand_visibility_map'];
+    }
+    $map = [];
+    try {
+        $pdo = getDB();
+        $rows = $pdo->query("SELECT `name`, `is_active` FROM `phone_brands`")->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($rows as $row) {
+            $k = strtolower(trim((string) ($row['name'] ?? '')));
+            if ($k !== '') {
+                $map[$k] = ((int) ($row['is_active'] ?? 1) === 1);
+            }
+        }
+    } catch (Throwable $e) {
+        error_log("get_brand_visibility_map error: " . $e->getMessage());
+        return [];
+    }
+    $GLOBALS['_cached_brand_visibility_map'] = $map;
+    return $map;
+}
+
+function set_brand_visibility(string $brandName, bool $isActive): bool {
+    $cleanName = trim($brandName);
+    if ($cleanName === '') {
+        return false;
+    }
+    $slug = strtolower(trim((string) preg_replace('/[^a-zA-Z0-9]+/', '-', $cleanName), '-'));
+    if ($slug === '') {
+        $slug = 'brand-' . substr(md5($cleanName), 0, 8);
+    }
+    $activeVal = $isActive ? 1 : 0;
+
+    $pdo = getDB();
+    $stmt = $pdo->prepare("
+        INSERT INTO `phone_brands` (`name`, `slug`, `is_active`)
+        VALUES (:name, :slug, :active)
+        ON DUPLICATE KEY UPDATE `is_active` = :active_upd
+    ");
+    $ok = $stmt->execute([
+        ':name'       => $cleanName,
+        ':slug'       => $slug,
+        ':active'     => $activeVal,
+        ':active_upd' => $activeVal,
+    ]);
+    $GLOBALS['_cached_phone_catalogue'] = null;
+    $GLOBALS['_cached_brand_visibility_map'] = null;
+    return $ok;
+}
+
+function load_phone_catalogue(bool $activeOnly = true): array {
+    $cacheKey = $activeOnly ? 'active' : 'all';
+    if (is_array($GLOBALS['_cached_phone_catalogue']) && isset($GLOBALS['_cached_phone_catalogue'][$cacheKey])) {
+        return $GLOBALS['_cached_phone_catalogue'][$cacheKey];
     }
 
     $result = [
@@ -206,10 +258,20 @@ function load_phone_catalogue(): array {
     }
 
     // Sanitize and normalize brand list (support string array or object array)
+    $visMap = $activeOnly ? get_brand_visibility_map() : [];
     $cleanBrands = [];
     foreach ($brandsData as $item) {
         $name = is_string($item) ? trim($item) : trim($item['name'] ?? '');
-        if ($name !== '' && !in_array($name, $cleanBrands, true)) {
+        if ($name === '') {
+            continue;
+        }
+        if ($activeOnly) {
+            $visKey = strtolower($name);
+            if (isset($visMap[$visKey]) && $visMap[$visKey] === false) {
+                continue;
+            }
+        }
+        if (!in_array($name, $cleanBrands, true)) {
             $cleanBrands[] = $name;
         }
     }
@@ -276,7 +338,10 @@ function load_phone_catalogue(): array {
         $result['models'][$brand] = $cleanList;
     }
 
-    $GLOBALS['_cached_phone_catalogue'] = $result;
+    if (!is_array($GLOBALS['_cached_phone_catalogue'])) {
+        $GLOBALS['_cached_phone_catalogue'] = [];
+    }
+    $GLOBALS['_cached_phone_catalogue'][$cacheKey] = $result;
     return $result;
 }
 
